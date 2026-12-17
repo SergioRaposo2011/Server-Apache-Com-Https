@@ -1,0 +1,54 @@
+================================================================================
+ROTEIRO INICIAL — GRUPO 2: APACHE COM HTTPS (ROCKY LINUX 9.9)
+================================================================================
+Integrantes: Sérgio (Responsável), Marcos Rezende, Matheus, Daniel, Marcos e Ítalo.
+
+--------------------------------------------------------------------------------
+1. LINKS PARA DOWNLOAD E MATERIAIS
+--------------------------------------------------------------------------------
+* Vídeo demonstrando a instalação:
+  https://drive.google.com/file/d/1lYspSIUAiEZXiriRxVEtVhO1_cBgjLMY/view
+
+* Máquina Virtual (VM exportada em formato .rar):
+  https://www.mediafire.com/file/b76jo08ubjdjo0w/rockylinux.rar/file
+
+--------------------------------------------------------------------------------
+2. CREDENCIAIS DE ACESSO DO SISTEMA
+--------------------------------------------------------------------------------
+* Usuário: aula
+* Senha:   qwer1234
+
+--------------------------------------------------------------------------------
+3. ESPECIFICAÇÕES DA MÁQUINA VIRTUAL (VIRTUALBOX)
+--------------------------------------------------------------------------------
+Para replicar exatamente o ambiente utilizado neste laboratório (ou conferir 
+após importar o arquivo baixado), a VM foi configurada com os seguintes parâmetros:
+
+[Geral]
+* Nome: rockylinux
+* Sistema Operacional: Red Hat (64-bit) — ISO Rocky Linux 9.9
+
+[Sistema]
+* Memória Principal (RAM): 4096 MB (4 GB)
+* Processadores: 4 vCPUs
+
+[Armazenamento]
+* Controladora SATA (Porta 0): rockylinux.vdi (Normal, 250,09 GB)
+
+[Rede]
+* Adaptador 1: Intel PRO/1000 MT Desktop conectado em Modo Bridge (Placa em 
+  modo Bridge). Isso permite que a VM receba um IP diretamente da rede local 
+  e seja acessada pelo navegador do computador hospedeiro.
+
+--------------------------------------------------------------------------------
+4. PREPARAÇÃO INICIAL DO SISTEMA (JÁ EXECUTADO)
+--------------------------------------------------------------------------------
+Após fazer o login com o usuário "aula", os seguintes comandos já foram 
+executados para elevar os privilégios (root), atualizar os pacotes do sistema 
+e instalar o repositório extra (epel-release):
+
+    sudo -s
+    dnf update -y
+    dnf install -y epel-release
+
+================================================================================
