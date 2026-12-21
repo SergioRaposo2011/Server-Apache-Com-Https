@@ -1,0 +1,120 @@
+Roteiro da parte de configuração da rede (Parte de Marcos Rezende e Mateus Rezende)
+Objetivos:
+
+- Definir o hostname com o domínio.
+- Configurar um IP fixo.
+- Configurar o DNS do domínio
+- configura o Registro A
+- configurar Alias
+- resultado esperado conseguir usar o www.ApacheHTTPS.com.br
+
+
+Link para download (VM com a rede configurada)
+
+
+https://www.mediafire.com/file/5ip5aues99ujz0u/rockylinux.ova/file
+
+
+Por que o modelo NAT + Host-Only foi escolhido no lugar do Bridge( anteriormente definido pelo grupo)
+
+* Estabilidade para exportar o .ova: Em modo Bridge, a VM pega endereço direto da rede física/Wi-Fi local como roteador da aula, laboratório ou casa. Ao mover o .ova para outro PC ou outra sala, o IP, o gateway ou o bloqueio de isolamento de clientes podem mudar e quebrar o acesso.
+* IP previsível para o laboratório: O Host-Only (enp0s8) permite fixar 192.168.20.50/24 com ipv4.never-default yes, mantendo um canal local estável com o computador hospedeiro sem disputar rota padrão nem conflitar com o DHCP da rede externa. 
+* Saída externa sem expor a VM na LAN: O NAT (enp0s3) garante acesso à internet, como instalar pacotes, testar google.com e encaminhar consultas no BIND via 8.8.8.8/1.1.1.1 sem exigir que a VM apareça como um host comum na rede física.
+
+1. Entrada como root e teste inicial de rede
+
+sudo -s
+ping -c 2 192.168.100.200
+Aqui foi feito a elevação de privilégios para root já que a maioria dos arquivos de rede, firewall e BIND exigem administração e um teste rápido de alcance ICMP antes de mexer nas interfaces. 
+
+2. Criação e ajuste do perfil de rede enp0s8
+
+nmcli connection add type ethernet ifname enp0s8 con-name enp0s8 ipv4.addresses 192.168.20.50/24 ipv4.never-default yes connection.autoconnect yes
+
+nmcli connection up enp0s8
+ip -4 addr show enp0s8
+ping -c 2 192.168.20.1
+ping -c 2 google.com
+
+nmcli connection modify enp0s8 ipv4.method manual ipv4.addresses 192.168.20.50/24 ipv4.never-default yes connection.autoconnect yes
+nmcli connection down enp0s8
+nmcli connection up enp0s8
+nmcli device status
+ip -4 addr show enp0s8
+Foi feito a criação e ativação do perfil enp0s8 com endereço IPv4 estático 192.168.20.50/24 e ipv4.never-default yes para não sobrescrever a rota padrão, seguidas de testes de conectividade local e externa e de conferência do estado dos dispositivos. 
+
+3. Hostname e mapeamento local em /etc/hosts
+
+hostnameclt set-hostname srv.apachehttps.com.br
+/usr/bin/hostnamectl set-hostname srv.apachehttps.com.br
+echo "192.168.20.50 srv.apachehttps.com.br srv" >> /etc/hosts
+grep "srv.apachehttps.com.br" /etc/hosts
+Aqui foi criado a definição do FQDN srv.apachehttps.com.br, que originou o srv login: após o boot e inclusão da resolução local no /etc/hosts para o IP 192.168.20.50.
+
+4. Instalação do BIND, backup e configuração (/etc/named.conf)
+
+dnf install -y bind bind-utils nano
+cp /etc/named.conf /etc/named.conf.bak
+nano /etc/named.conf
+named-checkconf
+Foi instalado o servidor DNS (bind), utilitários (bind-utils, como dig) e editor nano, criação de backup do named.conf e validação sintática com named-checkconf.
+Depois foi usado o nano /etc/named.conf
+
+options {
+        listen-on port 53 { 127.0.0.1; };
+        listen-on-v6 port 53 { any; };
+        directory       "/var/named";
+        ...
+        allow-query     { any; };
+        recursion yes;
+        forwarders {8.8.8.8; 1.1.1.1;};
+        ...
+};
+
+zone "apachehttps.com.br" IN {
+        type master;
+        file "apachehttps.com.br.zone";
+        allow-update { none; };
+};
+Foi feito a habilitação de recursão e encaminhamento para 8.8.8.8 / 1.1.1.1, liberação de consultas (allow-query { any; };) e declaração da zona autoritativa apachehttps.com.br apontando para apachehttps.com.br.zone. 
+
+5. Arquivo de zona, permissões, SELinux e firewall
+
+cat << 'EOF' > /var/named/apachehttps.com.br.zone
+$TTL 86400
+@       IN SOA  ns1.apachehttps.com.br. admin.apachehttps.com.br. (
+                2026121801 ; Serial
+                3600       ; Refresh
+                1800       ; Retry
+                604800     ; Expire
+                86400 )    ; Minimum TTL
+@       IN NS           ns1.apachehttps.com.br.
+@       IN A            192.168.20.50
+ns1     IN A            192.168.20.50
+srv     IN A            192.168.20.50
+www     IN CNAME        srv.apachehttps.com.br.
+EOF
+
+chown root:named /var/named/apachehttps.com.br.zone
+chmod 640 /var/named/apachehttps.com.br.zone
+restorecon /var/named/apachehttps.com.br.zone
+named-checkzone apachehttps.com.br /var/named/apachehttps.com.br.zone
+
+systemctl enable --now named
+firewall-cmd --permanent --add-service=dns
+firewall-cmd --reload
+Foi criada a zona direta com registros SOA, NS, A (192.168.20.50) e CNAME (www -> srv.apachehttps.com.br.), ajuste de posse/permissão e contexto SELinux, validação da zona (OK, serial 2026121801), ativação do named no boot e liberação permanente do serviço dns no firewalld. 
+
+6. DNS local no NetworkManager (enp0s3)
+
+nmcli connection modify enp0s3 ipv4.ignore-auto-dns yes ipv4.dns 127.0.0.1
+nmcli connection up enp0s3
+Aqui foi forçada a interface enp0s3 a ignorar DNS automático e usar 127.0.0.1 como resolvedor. 
+
+7. Validação
+
+dig @127.0.0.1 www.apachehttps.com.br +short
+ping -c 2 www.apachehttps.com.br
+ping -c 2 google.com
+Aqui tem a confirmação da resolução local, como srv.apachehttps.com.br. e 192.168.20.50, conectividade interna e externa sem perda de pacotes.
+
