@@ -12,7 +12,7 @@ Criar a CA interna, assinar o certificado do servidor e preparar revogação.
 ANTES DE COMEÇAR
 Partes 1 e 2 prontas, OpenSSL disponível, relógio correto e senha própria para a CA. Instalação nova ou estado existente inspecionado.
 Execute um campo por vez, no ambiente indicado. sudo -i deve ser enviado sozinho.
-Preserve backups; se houver erro, pare e confira o PDF antes de repetir.
+Preserve backups; se houver erro, pare e confira antes de repetir.
 
 SEQUÊNCIA RÁPIDA
 1. Entre em root; use umask 077. Crie /root/ca-grupo2 privado uma única vez; se já existir, pare e confira o estado.
