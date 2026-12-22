@@ -214,9 +214,9 @@ A validação após reiniciar e a execução no Mint **ainda não foram comprova
 
 ---
 
-## ✅ Como Daniel Executa a Etapa 8
+## ✅ Valiação e testes Etapa 8
 
-1. Importe a VM 7, confira NAT + Host-Only e mantenha as outras `.50` desligadas.
+1. Importa a VM 7, confira NAT + Host-Only e mantenha as outras `.50` desligadas.
 2. Siga as seções **1 a 4** do [TXT 8](08-testes_finais_e_validacao.txt) no Rocky: registre evidências, confira serviços, DNS, TLS, firewall e a CRL efetivamente baixada.
 3. Escolha o cliente: seção **5 para Windows 11** ou **6 para Linux Mint**. Importar a CA exige conferir o hash e, no Windows, PowerShell como Administrador. Os testes são feitos fora do SSH.
 4. Confira o navegador sem alerta e registre os resultados anteriores ao reinício.
