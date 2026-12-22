@@ -1,0 +1,548 @@
+GRUPO 2 — ROCKY LINUX 9.9 / APACHE HTTPS — OPÇÃO A
+Referência: execução relatada em 22/12/2026. NAT + Host-Only.
+Servidor: 192.168.20.50/24; hospedeiro: 192.168.20.1/24.
+Hostname: srv.apachehttps.com.br. Site: www.apachehttps.com.br.
+Somente uma VM com IP .50 ligada por vez. Não executar este TXT inteiro como
+script: copie os blocos na ordem, no ambiente indicado, e confira os resultados.
+Não publicar chaves privadas, senhas, tokens ou backups privados no Git.
+Links de VMs fornecidos pelo grupo; disponibilidade de download e conteúdo dos
+arquivos não foram verificados nesta atualização. Não se presume o formato do
+arquivo publicado: se compactado, extraia e localize o OVA antes de importar.
+
+ETAPA 8 — TESTES FINAIS E VALIDAÇÃO — DANIEL
+
+STATUS ATUAL — VALIDAÇÃO TÉCNICA ROCKY + WINDOWS CONCLUÍDA
+Consolidação: 22/12/2026 19:51:37 UTC, com base nas saídas enviadas pelo usuário.
+Resultados anteriores/depois de reboot: seções 11–19. Notas anteriores de
+pendência retratam os momentos da execução; este status e a seção19 são atuais.
+Link da VM final disponibilizado pelo grupo (abaixo). Restam organizar prints
+por navegador e os registros para a apresentação.
+Mint permanece alternativa não executada. Não houve acesso remoto do assistente.
+
+Entrada: VM da etapa 7 (OPÇÃO A):
+https://drive.google.com/file/d/1kwhXfsh0laVOPAEY0EdezmJ4wn5Nm29E/view?usp=sharing
+VM FINAL DA ETAPA 8 — OPÇÃO A:
+https://drive.google.com/file/d/1Ia47iLwdFgXZtIIoA0LP9YLIKwlI-Yv2/view?usp=sharing
+Link fornecido pelo grupo; não houve inspeção do arquivo exportado.
+Este TXT é roteiro de execução;
+o histórico das seções 11–19 registra os testes efetivamente enviados pelo
+usuário, sem atribuir a execução ao Daniel sem confirmação.
+
+1. PREPARAÇÃO E EVIDÊNCIAS
+Importar a VM com VirtualBox, NAT + Host-Only .1/24 no hospedeiro. Outras .50
+precisam ficar desligadas. Login aula; senha por repasse privado do responsável.
+Conferir data atual: se passar nextUpdate da CRL ou validade do certificado,
+renovar de forma planejada antes da aprovação; não atrasar relógio para passar.
+A etapa 8 valida; não roda instalador de novo nem emite nova CA.
+No Rocky: sudo -i enviado sozinho. Na sessão root:
+
+mkdir -p /root/evidencias-etapa8
+chmod 700 /root/evidencias-etapa8
+script -q -a /root/evidencias-etapa8/antes-reinicio.txt
+
+script registra saída da sessão; não usar opções que registrem entrada/teclas.
+Não digitar senhas como comandos nem mostrar conteúdo de .key. O arquivo completo
+pode conter informações internas: revisar antes de publicar prints ou logs.
+Se script não estiver disponível, salvar saídas manualmente/prints; não é motivo
+para alterar os serviços. Ao terminar esse registro, exit encerra o script.
+
+2. BASE, SERVIÇOS E CONFIGURAÇÃO — ROCKY ROOT
+hostnamectl --static
+ip -4 address
+ip route
+rpm -q httpd mod_ssl bind bind-utils
+systemctl is-active named httpd
+systemctl is-enabled named httpd
+apachectl configtest
+httpd -S
+firewall-cmd --zone=public --list-all
+timedatectl
+named-checkconf -z
+ss -lntup '( sport = :53 or sport = :80 or sport = :443 )'
+firewall-cmd --permanent --zone=public --list-all
+nmcli -f NAME,DEVICE connection show --active
+nmcli -f GENERAL.DEVICE,GENERAL.CONNECTION,GENERAL.ZONE,IP4.DNS device show
+
+Esperado: hostname correto; .50/24; rota padrão NAT via 10.0.2.2; named/httpd
+active e enabled; Syntax OK; zonas carregadas; :53 UDP/TCP e :80/:443 TCP.
+Regras DNS/HTTP/HTTPS restritas a .20/24 atuais/permanentes. Não presumir serviços
+seguros somente porque estão enabled: isso indica início no boot, não saúde.
+Se um campo nmcli não for suportado, conferir o perfil com nmcli connection show
+NOME_DO_PERFIL; não renomear interfaces apenas para repetir o exemplo.
+
+3. CERTIFICADO E REVOGAÇÃO — ROCKY ROOT
+openssl x509 -in /etc/pki/tls/certs/grupo2-apache.crt -noout -subject -issuer -serial -dates -ext subjectAltName,crlDistributionPoints
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -noout -issuer -lastupdate -nextupdate
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -noout -verify -CAfile /etc/pki/tls/certs/grupo2-ca.crt
+openssl verify -CAfile /etc/pki/tls/certs/grupo2-ca.crt -CRLfile /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -crl_check -purpose sslserver -verify_hostname www.apachehttps.com.br /etc/pki/tls/certs/grupo2-apache.crt
+sha256sum /etc/pki/tls/certs/grupo2-ca.crt
+
+Esperado verify OK e certificado OK. SAN: www, srv, IP .50; CDP:
+http://192.168.20.50/pki/grupo2-ca.crl. CA hash do checkpoint 7:
+8129239e65400c647a5d6f848bd0a6acaab06e8b19573816bb429b1803ed2377.
+Uma CRL válida não comprova que o arquivo publicado é a mesma: testar abaixo.
+
+4. DNS, HTTP, HTTPS E CRL PUBLICADA — ROCKY ROOT
+dig @192.168.20.50 www.apachehttps.com.br A +time=2 +tries=1
+dig @192.168.20.50 www.apachehttps.com.br A +tcp +time=2 +tries=1
+dig @192.168.20.50 -x 192.168.20.50 +time=2 +tries=1
+getent ahostsv4 www.apachehttps.com.br
+curl --noproxy '*' --fail --show-error --connect-timeout 5 --max-time 20 --cacert /etc/pki/tls/certs/grupo2-ca.crt -I https://www.apachehttps.com.br/
+curl --noproxy '*' --fail --show-error --connect-timeout 5 --max-time 20 --cacert /etc/pki/tls/certs/grupo2-ca.crt -IL http://www.apachehttps.com.br/
+curl --noproxy '*' --fail --show-error --connect-timeout 5 --max-time 20 -I http://192.168.20.50/pki/grupo2-ca.crl
+
+Compare a CRL baixada com a fonte da CA (arquivo temporário, não sobrescreve site):
+
+crl_teste=$(mktemp /tmp/grupo2-crl-baixada.XXXXXX) &&
+curl --noproxy '*' --fail --show-error --connect-timeout 5 --max-time 20 -o "$crl_teste" http://192.168.20.50/pki/grupo2-ca.crl &&
+openssl crl -inform DER -in "$crl_teste" -noout -verify -CAfile /etc/pki/tls/certs/grupo2-ca.crt &&
+openssl crl -inform DER -in "$crl_teste" -out "$crl_teste.pem" &&
+cmp "$crl_teste.pem" /root/ca-grupo2/revogacao/grupo2-ca.crl.pem &&
+printf 'CRL publicada corresponde à fonte validada.\n'
+
+Esperado DNS NOERROR e aa (autoritativo); A .50; PTR srv. HTTP301 com Location
+https://www.apachehttps.com.br/ seguido de200; HTTPS200; CRL200 sem redirect,
+MIME application/pkix-crl. cmp silencioso confirma igualdade; não basta HEAD200.
+Não usar -k/--insecure, --ssl-no-revoke ou desativar validação para aprovar.
+Não usar apenas --resolve: isso contorna DNS. Um teste isolado com --resolve
+pode diagnosticar, mas os testes de aceite usam resolução normal.
+
+5. WINDOWS 11 — ESCOLHA ESTE CLIENTE OU O MINT
+WINDOWS 11 — PREPARAÇÃO (SOMENTE SE NECESSÁRIA)
+Executar PowerShell como Administrador, FORA do SSH. F:\Downloads é o caminho
+usado no relato; ajuste para uma pasta existente no computador do Daniel.
+
+Get-DnsClientNrptRule
+
+Se ainda não houver regra correspondente ao domínio do laboratório:
+
+Add-DnsClientNrptRule -Namespace ".apachehttps.com.br" -NameServers "192.168.20.50" -Comment "Laboratorio Grupo 2"
+Clear-DnsClientCache
+
+Não duplicar uma regra já existente. Primeiro confira o inventário acima.
+Copie o certificado público (não copiar ca.key):
+
+New-Item -ItemType Directory -Path "F:\Downloads" -Force | Out-Null
+scp aula@192.168.20.50:/etc/pki/tls/certs/grupo2-ca.crt "F:\Downloads\grupo2-ca.crt"
+
+O scp pede a senha de aula. Confirme no servidor com sha256sum que o hash ainda
+é o esperado. Para o checkpoint 7 relatado, o valor é o usado abaixo:
+
+$ca = "F:\Downloads\grupo2-ca.crt"
+$esperado = "8129239e65400c647a5d6f848bd0a6acaab06e8b19573816bb429b1803ed2377"
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $ca).Hash -ne $esperado) {
+    throw "Hash diferente: pare e confira a origem."
+} else {
+    Import-Certificate -FilePath $ca -CertStoreLocation "Cert:\LocalMachine\Root"
+}
+
+Importar a CA estabelece confiança nessa autoridade no computador. Acesso negado
+(0x80070005): reabra o PowerShell como Administrador. Não é falha no Apache.
+O hash SHA-256 do ARQUIVO não deve ser comparado com fingerprint SHA-1/256 do
+certificado DER: são representações diferentes.
+
+FIREFOX
+Se necessário: Configurações > Privacidade e Segurança > Certificados > Ver
+certificados > Autoridades > Importar. Selecione o MESMO grupo2-ca.crt e marque
+confiança para identificar sites. Feche todas as janelas e abra novamente.
+No relato, Chrome/curl funcionaram antes do Firefox. O Firefox apresentou
+SEC_ERROR_BAD_SIGNATURE e o acesso funcionou após importar a CA atual.
+Havia testes anteriores com outra CA de mesmo nome: não confundir nome com
+identidade. Não criar exceção nem desabilitar verificações. Antes de remover uma
+CA antiga do laboratório, identifique sua impressão digital e exporte backup.
+Fingerprint SHA-1 da CA atual (identificação, não hash do arquivo):
+3B:4F:BC:D7:1A:42:3F:1E:41:E4:CF:14:6B:01:C0:21:1A:9F:51:C8.
+
+Para registrar a validação no Windows (fora do SSH):
+
+$evidencias = Join-Path $env:USERPROFILE "Documents\Grupo2-Etapa8"
+New-Item -ItemType Directory -Path $evidencias -Force | Out-Null
+Start-Transcript -Path (Join-Path $evidencias "antes-reinicio.txt") -Append
+Resolve-DnsName www.apachehttps.com.br -Type A
+nslookup www.apachehttps.com.br 192.168.20.50
+nslookup 192.168.20.50 192.168.20.50
+Resolve-DnsName www.apachehttps.com.br -Server 192.168.20.50 -Type A -DnsOnly -TcpOnly
+Test-NetConnection 192.168.20.50 -Port 443
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 20 -I https://www.apachehttps.com.br/
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 20 -IL http://www.apachehttps.com.br/
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 20 -I http://192.168.20.50/pki/grupo2-ca.crl
+Stop-Transcript
+
+Abrir https://www.apachehttps.com.br/ em Chrome e Firefox, conferir conexão
+segura e página "Etapa 7". Etapa 8 não precisa alterar esse HTML para funcionar.
+Inspecionar certificado: serial 113D9E55D31EF22043660A8147B2988930C87BFC no
+checkpoint; se renovado legitimamente, registrar novo serial e justificativa.
+Screenshots: URL/domínio, conexão segura/certificado e conteúdo do site.
+
+6. ALTERNATIVA LINUX MINT — HOSPEDEIRO, FORA DO SSH
+Roteiro complementar; execução ainda não comprovada no relato. Use se Mint for
+o hospedeiro. Pacotes de ferramentas, caso ausentes:
+
+sudo apt update
+sudo apt install dnsutils curl openssh-client ca-certificates openssl
+
+Liste perfis ativos e anote a configuração DNS ORIGINAL antes de alterar:
+nmcli connection show --active
+nmcli device show
+
+Escolha o perfil Host-Only real (não presumir nome):
+read -r -p 'Nome do perfil Host-Only: ' perfil_hostonly
+nmcli connection show "$perfil_hostonly"
+
+Se o NetworkManager instalado suportar domínio de roteamento DNS, configurar
+apenas o domínio interno nesse perfil (saída externa mantém NAT/rede normal):
+sudo nmcli connection modify "$perfil_hostonly" ipv4.dns "192.168.20.50" ipv4.dns-search "~apachehttps.com.br" ipv4.ignore-auto-dns yes
+sudo nmcli connection up "$perfil_hostonly"
+
+Reativar perfil pode interromper acesso; fazer localmente. Confirmar resolução
+com getent. O comportamento de DNS dividido depende do resolvedor ativo. Se não
+funcionar, diagnosticar /etc/resolv.conf e resolvectl status (se existir); não
+apagar resolv.conf nem desabilitar DNSSEC. Uma alternativa temporária para teste
+de DNS do site é --resolve, mas não conta como aceite da resolução normal.
+
+mkdir -p "$HOME/Downloads/grupo2"
+scp aula@192.168.20.50:/etc/pki/tls/certs/grupo2-ca.crt "$HOME/Downloads/grupo2/grupo2-ca.crt"
+sha256sum "$HOME/Downloads/grupo2/grupo2-ca.crt"
+
+COMPARE com o SHA-256 da seção 3; se diferente, pare. Somente após conferir:
+sudo install -o root -g root -m 644 "$HOME/Downloads/grupo2/grupo2-ca.crt" /usr/local/share/ca-certificates/grupo2-ca.crt
+sudo update-ca-certificates
+
+dig @192.168.20.50 www.apachehttps.com.br A +time=2 +tries=1
+dig @192.168.20.50 www.apachehttps.com.br A +tcp +time=2 +tries=1
+dig @192.168.20.50 -x 192.168.20.50 +time=2 +tries=1
+getent ahostsv4 www.apachehttps.com.br
+curl --noproxy '*' --fail --connect-timeout 5 --max-time 20 -I https://www.apachehttps.com.br/
+curl --noproxy '*' --fail --connect-timeout 5 --max-time 20 -IL http://www.apachehttps.com.br/
+curl --noproxy '*' --fail --connect-timeout 5 --max-time 20 -I http://192.168.20.50/pki/grupo2-ca.crl
+
+No Mint, curl usa a confiança do sistema, mas não presumir checagem de revogação
+automática. O teste explícito -crl_check do Rocky cobre a validação com a CRL.
+Importar CA no Firefox Mint se necessário via Autoridades, conforme seção 5.
+Para desfazer alterações DNS após o laboratório, restaurar os valores originais
+anotados do perfil; não usar um comando genérico que apague DNS de outras redes.
+
+7. PERSISTÊNCIA APÓS REINICIAR — AINDA PENDENTE NO RELATO
+Termine o registro script com exit. Na sessão normal/root, planeje o reinício:
+sudo reboot
+
+SSH cairá: esperado. Após a VM voltar, reconectar com ssh aula@192.168.20.50,
+entrar com sudo -i e registrar nova sessão:
+script -q -a /root/evidencias-etapa8/depois-reinicio.txt
+
+REPETIR AS SEÇÕES 2, 3 E 4. Não basta copiar a saída antes do reboot.
+REPETIR também testes do cliente escolhido e navegador. No Windows, usar
+Start-Transcript com nome depois-reinicio.txt e Stop-Transcript ao finalizar.
+Se tudo voltar sem iniciar named/httpd manualmente, persistência aprovada.
+Se a zona firewalld mudar, inspecionar connection.zone no perfil NetworkManager;
+não aprovar apenas porque a regra está no arquivo permanente.
+
+8. MATRIZ DE ACEITE E PRINTS
+[ ] IP/rota/hostname corretos após boot.
+[ ] named/httpd ativos e habilitados sem intervenção após boot.
+[ ] named-checkconf -z e apachectl configtest aprovados.
+[ ] DNS direto UDP/TCP e reverso corretos no servidor e cliente escolhido.
+[ ] Resolução normal funciona (getent/Resolve-DnsName sem servidor explícito).
+[ ] Certificado válido para hostname, assinado pela CA esperada e par correto.
+[ ] Verificação explícita -crl_check OK; CRL publicada válida e igual à fonte.
+[ ] HTTPS200; HTTP301->200; CRL HTTP200 e MIME correto.
+[ ] Firewall atual/permanente restrito à rede do laboratório.
+[ ] Navegador sem alerta, sem exceção, após importar CA correta.
+[ ] Prints antes/depois do reinício e dados do responsável/data/horário.
+[ ] Repasse contém caminhos, hash da CA, serial, validade e prazo CRL.
+
+Guardar evidências sem chaves/senhas. Publicar apenas saídas revisadas.
+Não marcar todos os itens como concluídos automaticamente: preencher resultados
+reais. Daniel reúne os prints e narra o que cada teste comprova na apresentação.
+
+9. DIAGNÓSTICO RÁPIDO
+403/AH01276: conferir index.html, DocumentRoot, permissões e SELinux; etapa 6.
+Conexão recusada: ss, systemctl status e journalctl do serviço; porta sem escuta.
+Timeout: caminho de rede, IP duplicado, adaptador e firewall.
+DNS explícito OK, normal falha: política DNS do cliente/perfil/resolvedor.
+Erro de CA: conferir hash e CA específica do clone; não confiar apenas no nome.
+SEC_ERROR_BAD_SIGNATURE no Firefox: inspecionar cadeia/CA antiga de mesmo nome;
+importar CA atual, sem ignorar erro e sem apagar outras autoridades indiscriminadamente.
+CRYPT_E_NO_REVOCATION_CHECK: conferir CDP e download HTTP da CRL atual; não aprovar
+com --ssl-no-revoke. Se expirada, responsável da CA deve renovar e republicar.
+
+10. MANUTENÇÃO / REPASSE FINAL
+CRL atual vence 21/01/2027 17:44:18 UTC: renovar ANTES, com senha da CA,
+preservando banco/contador (bloco 4 do TXT07) e republicar DER (bloco5 TXT07).
+Atualização da CRL não exige emitir outra CA. Validar o download após republicar.
+Certificado atual vence 22/12/2027 17:42:30 UTC. Renovação é operação planejada;
+não repetir recuperação de arquivo vazio sobre certificado válido em uso.
+Após aprovação, desligar com sudo poweroff e exportar OVA do checkpoint final.
+Link da VM final da etapa 8 informado acima; preservar os checkpoints 6/7.
+
+
+11. EXECUÇÃO ACOMPANHADA — BLOCO 1 APROVADO
+Fonte: saídas fornecidas pelo usuário; não houve acesso remoto do assistente.
+Horário da VM: 22/12/2026 16:36:14 -03 (19:36:14 UTC).
+Registro iniciado na VM com:
+mkdir -p /root/evidencias-etapa8
+chmod 700 /root/evidencias-etapa8
+script -q -a /root/evidencias-etapa8/antes-reinicio.txt
+
+Resultados observados:
+- Relógio sincronizado: yes; NTP active; America/Maceio; RTC UTC.
+- Hostname srv.apachehttps.com.br.
+- enp0s3 NAT: 10.0.2.15/24; rota padrão via 10.0.2.2.
+- enp0s8 Host-Only: 192.168.20.50/24; sem rota padrão nessa interface.
+- httpd e mod_ssl: 2.4.62-13.el9_9.10.x86_64.
+- bind e bind-utils: 9.16.50-12.el9_9.1.x86_64.
+- named e httpd: active/active; enabled/enabled.
+- apachectl configtest: Syntax OK.
+- named-checkconf -z: zonas carregadas; direta apachehttps.com.br e reversa
+  20.168.192.in-addr.arpa com serial 2026122101.
+- httpd -S: *:80 www.apachehttps.com.br em grupo2-http.conf:1;
+  *:443 www.apachehttps.com.br em ssl.conf:40.
+- named escutando UDP/TCP53 em .50, 127.0.0.1 e ::1.
+- Apache escutando TCP80 e TCP443.
+- Zona atual public associada a enp0s3 e enp0s8.
+- Regras atuais e permanentes: DNS/HTTP/HTTPS restritos a 192.168.20.0/24.
+- Serviços gerais: cockpit, dhcpv6-client, ssh; sem DNS/HTTP/HTTPS gerais.
+
+A lista interfaces vazia em --permanent não é, sozinha, um erro: a associação
+pode ser feita pelos perfis NetworkManager. Verificar comportamento após boot.
+Foi relatada uma desconexão SSH antes de reconectar, sem comando de reinício ou
+identificação de boot correspondente. NÃO registrar isso como teste formal de
+persistência aprovado. Este bloco é a linha de base antes do reinício planejado.
+
+Status da etapa 8: EM ANDAMENTO, não concluída.
+Pendentes nesta rodada: certificado/CRL, consultas DNS, HTTP/HTTPS, CRL baixada,
+cliente escolhido/navegadores e repetição após reinício. Aprovações da etapa 7
+permanecem como histórico e não substituem os testes desta rodada.
+
+
+12. EXECUÇÃO ACOMPANHADA — BLOCO 2 APROVADO
+Fonte: saídas fornecidas pelo usuário, na mesma rodada de validação anterior ao
+reinício planejado. Não foi fornecido horário adicional para este bloco.
+Comandos executados: openssl x509 -noout (identidade, serial, datas e SAN/CDP),
+openssl crl -noout (datas/emissor e verificação de assinatura), openssl verify
+com -crl_check -purpose sslserver -verify_hostname e sha256sum da CA implantada.
+
+Resultados observados:
+- Subject do servidor: C=BR, O=Grupo 2, OU=Laboratorio,
+  CN=www.apachehttps.com.br.
+- Emissor: Grupo 2 CA Interna, mesma organização/unidade/país.
+- Serial: 113D9E55D31EF22043660A8147B2988930C87BFC.
+- notBefore: 22/12/2026 17:42:30 UTC.
+- notAfter: 22/12/2027 17:42:30 UTC.
+- SAN: DNS:www.apachehttps.com.br, DNS:srv.apachehttps.com.br,
+  IP Address:192.168.20.50.
+- CDP: http://192.168.20.50/pki/grupo2-ca.crl.
+- CRL fonte: lastUpdate 22/12/2026 17:44:18 UTC;
+  nextUpdate 21/01/2027 17:44:18 UTC.
+- Assinatura da CRL: verify OK.
+- Certificado implantado validado com a CA/CRL e hostname: OK.
+- SHA-256 do arquivo /etc/pki/tls/certs/grupo2-ca.crt:
+  8129239e65400c647a5d6f848bd0a6acaab06e8b19573816bb429b1803ed2377.
+
+Conclusão limitada a este bloco: certificado implantado e CRL fonte válidos nas
+condições verificadas. Ainda não comprova que o arquivo CRL servido por HTTP é
+igual à fonte. O próximo bloco fará download e comparação, além de DNS e HTTP.
+Nenhuma nova emissão, alteração de CA ou senha foi necessária.
+Status: etapa 8 EM ANDAMENTO. Blocos 1 e 2 aprovados; DNS/HTTP/CRL publicada,
+cliente e testes após reinício pendentes nesta rodada.
+
+
+13. EXECUÇÃO ACOMPANHADA — BLOCO 3 APROVADO
+Fonte: saídas fornecidas pelo usuário, antes do reinício planejado.
+DNS consultado em 22/12/2026 16:39:17 -03 (19:39:17 UTC).
+HTTP consultado em 22/12/2026 19:39:29 UTC.
+
+Resultados observados:
+- dig @192.168.20.50, UDP e TCP: NOERROR, resposta autoritativa aa.
+- www.apachehttps.com.br CNAME srv.apachehttps.com.br; A 192.168.20.50.
+- Consulta reversa: NOERROR, aa, PTR srv.apachehttps.com.br.
+- getent ahostsv4: 192.168.20.50; resolução normal do servidor aprovada.
+- HTTPS com --cacert e sem --resolve: HTTP/1.1 200 OK, HTML UTF-8, 480 bytes.
+- HTTP seguindo redirecionamento: 301 para https://www.apachehttps.com.br/,
+  seguido de HTTPS200.
+- CRL por HTTP no IP: 200 OK, application/pkix-crl, 593 bytes, sem redirect.
+- Download real da CRL: 593 bytes. Assinatura do DER baixado: verify OK.
+- Conversão DER -> PEM e cmp com a CRL fonte: iguais; mensagem final
+  "CRL publicada corresponde à fonte validada." exibida.
+
+O teste de conteúdo complementa HEAD200: comprova que o Apache está servindo a
+CRL validada, não somente respondendo com MIME ou arquivo arbitrário.
+Status: blocos 1, 2 e 3 do servidor aprovados antes do reinício planejado.
+Cliente Windows e navegadores nesta rodada, além da repetição após reboot,
+ainda pendentes. Mint não executado; permanece alternativa documental.
+
+
+14. EXECUÇÃO ACOMPANHADA — BLOCO 4 WINDOWS APROVADO
+Fonte: saídas fornecidas pelo usuário, PowerShell 5.1.
+Registro salvo: C:\Users\cpd\Documents\Grupo2-Etapa8\antes-reinicio.txt.
+Start-Transcript e Stop-Transcript concluídos. Data inicial:
+22/12/2026 16:41:03.7297623 -03 (19:41:03 UTC).
+
+Resultados:
+- Resolve-DnsName normal: www CNAME srv, A 192.168.20.50.
+- nslookup direto e reverso no DNS .50: corretos.
+- Resolve-DnsName com -DnsOnly -TcpOnly: CNAME e A corretos.
+- TCP443: TcpTestSucceeded True, origem .1, interface Ethernet 2.
+- HTTPS: 200 OK, HTML UTF-8, 480 bytes, sem desativar validação TLS.
+- HTTP: 301 para https://www.apachehttps.com.br/ seguido de200.
+- HTTP/HTTPS consultados em 22/12/2026 19:41:33 UTC.
+- CRL: HTTP200, application/pkix-crl, 593 bytes, 19:41:42 UTC.
+- Usuário apresentou a página com o conteúdo da etapa 7. Nesta mensagem não
+  individualizou o navegador; não registrar como dois novos prints. Chrome e
+  Firefox já haviam funcionado no histórico da etapa 7; repetir após reboot.
+
+Linha de base antes do reinício aprovada em Rocky e Windows. Persistência após
+reinício e evidências finais seguem PENDENTES. Não declarar etapa 8 concluída.
+
+15. REINÍCIO PLANEJADO — PROCEDIMENTO AINDA PENDENTE DE EXECUÇÃO
+No Rocky root, dentro do registro script aberto:
+date -Is
+cat /proc/sys/kernel/random/boot_id | tee /root/evidencias-etapa8/boot-id-antes.txt
+uptime -s
+
+Enviar exit UMA vez para encerrar o script e retornar à sessão anterior.
+Depois: sudo reboot. SSH será encerrado; aguardar a VM voltar.
+No Windows: ssh aula@192.168.20.50. Na VM: sudo -i enviado sozinho.
+Após chegar a root:
+script -q -a /root/evidencias-etapa8/depois-reinicio.txt
+date -Is
+uptime -s
+cat /root/evidencias-etapa8/boot-id-antes.txt
+cat /proc/sys/kernel/random/boot_id | tee /root/evidencias-etapa8/boot-id-depois.txt
+systemctl is-active named httpd
+systemctl is-enabled named httpd
+
+Conferir os dois identificadores não vazios: devem ser diferentes. Isso comprova
+novo boot; uma queda SSH sozinha não comprova. Não iniciar serviços manualmente
+antes de verificar o estado. Depois repetir configurações/rede/firewall, DNS,
+certificado/CRL e HTTP/HTTPS no Rocky e cliente Windows; manter registros antes
+e depois. Navegadores devem abrir sem alerta. Não reimportar CA já correta.
+
+
+16. EXECUÇÃO ACOMPANHADA — REINÍCIO E SERVIÇOS APROVADOS
+Fonte: saídas enviadas pelo usuário.
+Antes: 22/12/2026 16:44:31 -03; uptime -s: 16:35:15.
+boot_id anterior: 6ed0faf3-821d-4806-bfae-a6f46c0bb0df.
+Registro script encerrado com exit; sudo reboot executado.
+Mensagem de reinício: 22/12/2026 16:45:05 -03.
+SSH encerrado e reconexão realizada. Nova sessão root via sudo -i.
+Registro pós-reinício iniciado:
+script -q -a /root/evidencias-etapa8/depois-reinicio.txt
+
+Após: 22/12/2026 16:46:10 -03 (19:46:10 UTC).
+uptime -s: 22/12/2026 16:45:13.
+boot_id novo: a53baa7f-46bd-4411-a023-e0b65f355870.
+Identificadores diferentes: novo boot comprovado.
+Named e httpd: active/active, enabled/enabled.
+Não foram apresentados comandos de start/restart manual entre boot e consulta.
+Conclusão: inicialização automática dos serviços aprovada no boot observado.
+
+Estado atual da etapa 8: EM ANDAMENTO. Linha de base e reinício aprovados.
+Faltam nesta execução os testes de rede/configuração/firewall, DNS, TLS/CRL e
+HTTP/HTTPS após o boot, seguidos do cliente Windows e navegadores. Não confundir
+serviço active com aprovação integral de suas funcionalidades.
+
+
+17. EXECUÇÃO ACOMPANHADA — TESTES DO SERVIDOR APÓS REINICIAR
+Fonte: saídas fornecidas pelo usuário. DNS em 22/12/2026 16:47:47 -03;
+HTTP/HTTPS e CRL em 22/12/2026 19:48:04 UTC.
+
+Aprovados após o boot a53baa7f-46bd-4411-a023-e0b65f355870:
+- Hostname srv.apachehttps.com.br; NAT 10.0.2.15/24; Host-Only .50/24;
+  rota padrão via 10.0.2.2 em enp0s3.
+- apachectl configtest Syntax OK; named-checkconf -z com zonas válidas,
+  serial 2026122101 na direta e reversa.
+- VirtualHosts *:80 e *:443 no domínio esperado e arquivos grupo2-http.conf/ssl.conf.
+- Zona public ativa nas duas interfaces; regras DNS/HTTP/HTTPS restritas a
+  192.168.20.0/24 atuais e permanentes, sem serviços gerais correspondentes.
+- DNS direto por TCP: NOERROR e aa, CNAME www -> srv, A .50.
+- DNS reverso: NOERROR e aa, PTR srv.apachehttps.com.br.
+- getent: .50; resolução normal do servidor funcional.
+- openssl verify com -crl_check -purpose sslserver -verify_hostname: OK.
+- HTTPS com --cacert, sem --resolve: 200, HTML UTF-8, 480 bytes.
+- HTTP301 -> HTTPS200; Location correto.
+- CRL efetivamente baixada: HTTP200, application/pkix-crl, 593 bytes.
+- Assinatura da CRL baixada: verify OK; conversão e comparação cmp com fonte
+  iguais. Mensagem final: CRL publicada correta após reiniciar.
+
+Pendência específica: a saída enviada deste bloco NÃO incluiu a consulta direta
+A por UDP após o boot. A consulta reversa padrão usa UDP, mas não será registrada
+como execução da consulta direta ausente. Solicitar:
+dig @192.168.20.50 www.apachehttps.com.br A +notcp +time=2 +tries=1
+
+Depois: repetir cliente Windows e navegação após o boot. Etapa ainda em andamento;
+serviços e testes recebidos aprovados, sem atribuir resultados aos não executados.
+
+
+18. EXECUÇÃO ACOMPANHADA — WINDOWS APÓS REINÍCIO APROVADO
+Fonte: saídas do PowerShell 5.1 e conteúdo da página enviados pelo usuário.
+Data inicial: 22/12/2026 16:49:44.1110185 -03 (19:49:44 UTC).
+Transcrição iniciada e encerrada com sucesso:
+C:\Users\cpd\Documents\Grupo2-Etapa8\depois-reinicio.txt.
+
+Resultados após reinício planejado:
+- Cache DNS limpo. Resolve-DnsName normal: www CNAME srv e A .50.
+- nslookup no DNS .50: direto e reverso corretos.
+- Resolve-DnsName -DnsOnly -TcpOnly: CNAME e A corretos.
+- Test-NetConnection443: True; origem .1 por Ethernet 2.
+- HTTPS sem desativar verificação: 200 OK, HTML UTF-8, 480 bytes.
+- HTTP301 -> HTTPS200, Location https://www.apachehttps.com.br/.
+- CRL HTTP200, application/pkix-crl, 593 bytes.
+- Respostas HTTP às 19:49:58 UTC em 22/12/2026.
+- Conteúdo da página da etapa 7 apresentado; não exige mudar HTML para etapa8.
+
+Conclusão: testes enviados do Windows após boot aprovados e persistência funcional
+HTTP/HTTPS/DNS demonstrada nas condições testadas. A execução Mint não é exigida
+para este hospedeiro Windows e não foi realizada.
+
+PENDÊNCIAS DOCUMENTAIS PARA FECHAR ESTA RODADA:
+1. Enviar resultado do dig direto UDP no Rocky após boot (consulta solicitada
+   na seção17). Houve DNS UDP direto antes do boot e consultas reversas padrão
+   após boot; não inventar a execução específica ainda não apresentada.
+2. Identificar se Chrome E Firefox abriram sem alerta após boot. A página foi
+   apresentada, mas a última mensagem não individualizou os dois navegadores.
+3. Reunir prints/evidências da apresentação e fornecer link da exportação final
+   da VM quando existir. ATUALIZAÇÃO: link do checkpoint8 informado no início
+   deste TXT; essa pendência de link está resolvida.
+Estes pontos não indicam falha dos testes aprovados; delimitam o registro real.
+
+
+19. CONSOLIDAÇÃO FINAL — DNS UDP PÓS-BOOT E ACESSO AO SITE
+Comando executado:
+dig @192.168.20.50 www.apachehttps.com.br A +notcp +time=2 +tries=1
+Horário: 22/12/2026 16:51:37 -03 (19:51:37 UTC).
+Resultado: NOERROR, aa (autoritativo), CNAME www -> srv.apachehttps.com.br,
+A 192.168.20.50. Servidor .50:53, tempo 0 ms. DNS direto UDP aprovado após boot.
+Usuário confirmou "acessei o site" e apresentou conteúdo da página da etapa7.
+A última mensagem não individualizou navegador; não afirmar dois novos testes
+separados. Chrome/Firefox já constam do histórico da etapa7. Identificar cada
+navegador e conexão segura nos prints finais da apresentação.
+
+CONCLUSÃO TÉCNICA
+Validação Rocky + Windows aprovada antes e depois do reinício comprovado:
+- Rede, hostname e rota preservados; named/httpd ativos e habilitados após boot.
+- Configurações Apache/BIND válidas; VirtualHosts80/443 corretos.
+- DNS direto UDP/TCP e reverso; resolução normal no servidor/Windows.
+- Certificado com SAN/CDP esperados; verificação explícita de CA/CRL/hostname OK.
+- HTTPS200, HTTP301->200, CRL HTTP200 e MIME application/pkix-crl.
+- CRL baixada com assinatura válida e conteúdo igual à fonte, antes/depois.
+- Firewall atual/permanente restrito a 192.168.20.0/24.
+- Novo boot comprovado pelos identificadores diferentes da seção16.
+Não foi necessário recriar CA ou iniciar serviços manualmente após boot no
+trecho apresentado. Não foram usadas opções para ignorar validação TLS.
+
+REGISTROS E ENTREGA DOCUMENTAL
+Rocky: /root/evidencias-etapa8/antes-reinicio.txt e depois-reinicio.txt;
+boot-id-antes.txt e boot-id-depois.txt na mesma pasta.
+Windows: C:\Users\cpd\Documents\Grupo2-Etapa8\antes-reinicio.txt e
+C:\Users\cpd\Documents\Grupo2-Etapa8\depois-reinicio.txt.
+Os comandos informaram gravação; arquivos completos não foram baixados pelo
+assistente. Reunir prints revisados sem senhas/chaves, com navegador identificado.
+Se script ainda estiver aberto no Rocky, exit UMA vez encerra o registro.
+Depois de salvar registros: sudo poweroff; aguardar VM Desligada para exportar.
+Não ligar outra VM .50 simultaneamente. Link da VM final8 informado no início
+deste TXT; preservar também os links das etapas anteriores.
+Não é necessário alterar o HTML que menciona etapa7 para validar etapa8.
+Certificado vence 22/12/2027 17:42:30 UTC. CRL atual vence 21/01/2027
+17:44:18 UTC: renovar e republicar antes do limite, preservando estado da CA.
+Documentação alterada localmente; ainda não publicada no GitHub.
