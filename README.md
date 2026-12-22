@@ -46,8 +46,8 @@ Esse quadro descreve a documentação e os repasses disponíveis na `main`, não
 | :--- | :--- |
 | [01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt](01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt) | Materiais de instalação, especificações da base e preparação com DNF. |
 | [02-Configuração da rede.txt](02-Configura%C3%A7%C3%A3o%20da%20rede.txt) | Justificativa de NAT + Host-Only, perfis NetworkManager, hostname e histórico inicial do DNS. |
-| [03_dominio_e_certificado_resumo.txt](03-dominio_e_certificado_resumo.txt) | Opção A: CA, chave/CSR, certificado com CDP, banco/CRL, comandos, arquivos e link da VM. |
-| [04_bind_e_zonas_dns_resumo.txt](04-bind_e_zonas_dns_resumo.txt) | BIND, configuração candidata, zonas, firewall, testes e link da VM. |
+| [03-dominio_e_certificado_resumo.txt](03-dominio_e_certificado_resumo.txt) | Opção A: CA, chave/CSR, certificado com CDP, banco/CRL, comandos, arquivos e link da VM. |
+| [04-bind_e_zonas_dns_resumo.txt](04-bind_e_zonas_dns_resumo.txt) | BIND, configuração candidata, zonas, firewall, testes e link da VM. |
 
 Os nomes `*_resumo.txt` foram mantidos, mas os arquivos **também contêm os comandos completos e os caminhos dos arquivos**.
 
