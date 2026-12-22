@@ -1,4 +1,5 @@
 ##Configuração do HTTPS no apache
+Com o apache já instaldo.
 
 Roda Comando:
 #Instalado o SSL
