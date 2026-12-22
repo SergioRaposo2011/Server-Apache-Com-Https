@@ -1,0 +1,276 @@
+GRUPO 2 — ROCKY LINUX 9.9 / APACHE HTTPS — OPÇÃO A
+Referência: execução relatada em 22/12/2026. NAT + Host-Only.
+Servidor: 192.168.20.50/24; hospedeiro: 192.168.20.1/24.
+Hostname: srv.apachehttps.com.br. Site: www.apachehttps.com.br.
+Somente uma VM com IP .50 ligada por vez. Não executar este TXT inteiro como
+script: copie os blocos na ordem, no ambiente indicado, e confira os resultados.
+Não publicar chaves privadas, senhas, tokens ou backups privados no Git.
+Links de VMs fornecidos pelo grupo; disponibilidade de download e conteúdo dos
+arquivos não foram verificados nesta atualização. Não se presume o formato do
+arquivo publicado: se compactado, extraia e localize o OVA antes de importar.
+
+ETAPA 7 — SSL E HTTPS — SÉRGIO
+VM DE ENTRADA: checkpoint 6, link no TXT 06.
+VM DE SAÍDA:
+https://drive.google.com/file/d/1kwhXfsh0laVOPAEY0EdezmJ4wn5Nm29E/view?usp=sharing
+Se recebeu a VM 7 pronta, execute as verificações da etapa 8. Não reemita.
+
+1. HISTÓRICO E PRÉ-REQUISITOS
+Clone completo da VM 6, HTTP e DNS aprovados. No clone foi encontrado certificado
+apache-com-crl.crt VAZIO. A raiz, as chaves e CRL existiam. Chaves conferidas;
+a primeira senha incorreta produziu bad decrypt, depois senha correta retornou
+Key is valid. Foi preservada a CA original (criada em 21/12/2026 21:37:55 UTC).
+Não foi criada nova raiz; não foram apagados index.txt, ca.srl ou crlnumber.
+A senha da CA é diferente da senha de aula e fica invisível ao digitar.
+Faça os comandos como root: envie sudo -i sozinho e aguarde o prompt.
+
+2. INVENTÁRIO E CONFERÊNCIA (SEM EXPOR CONTEÚDO DE CHAVES)
+find /root/ca-grupo2 -maxdepth 3 -type f -printf '%p | %s bytes\n'
+openssl x509 -in /root/ca-grupo2/ca.crt -noout -subject -issuer -dates
+openssl pkey -in /root/ca-grupo2/ca.key -noout -check
+openssl pkey -in /root/ca-grupo2/servidor/apache.key -noout -check
+openssl req -in /root/ca-grupo2/servidor/apache.csr -noout -verify -subject
+cat /root/ca-grupo2/servidor/apache-com-crl.ext
+cat /root/ca-grupo2/revogacao/ca-crl.conf
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -noout -issuer -lastupdate -nextupdate
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -noout -verify -CAfile /root/ca-grupo2/ca.crt
+
+Esperado: Key is valid nas duas chaves; CSR válido; CRL verify OK e não expirada.
+Extensões esperadas (já estavam corretas; não precisam ser regravadas):
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:www.apachehttps.com.br,DNS:srv.apachehttps.com.br,IP:192.168.20.50
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+crlDistributionPoints=URI:http://192.168.20.50/pki/grupo2-ca.crl
+
+Se a CRL estiver expirada, pare: o responsável da CA deve renová-la antes desta
+recuperação. O bloco 4 completo pressupõe certificado do servidor já emitido;
+não executá-lo inteiro com certificado vazio. Se faltar a CA ou uma chave,
+restaure o backup correto antes de prosseguir.
+
+3. RECUPERAÇÃO DO CERTIFICADO VAZIO — NÃO REPETIR EM VM JÁ PRONTA
+Aplicar somente após comprovar certificado ausente/vazio e CA/chave/CSR válidos.
+Se um certificado não vazio já existir, verificar e preservar; renovação é outra
+operação. No caso relatado havia arquivo vazio, preservado pelo cp abaixo.
+Senha solicitada na assinatura: MESMA senha da CA que passou no pkey -check.
+
+umask 077
+emissao_tmp=$(mktemp -d /root/ca-grupo2/servidor/emissao.XXXXXX) &&
+openssl x509 -req -in /root/ca-grupo2/servidor/apache.csr -CA /root/ca-grupo2/ca.crt -CAkey /root/ca-grupo2/ca.key -CAserial /root/ca-grupo2/ca.srl -days 365 -sha256 -extfile /root/ca-grupo2/servidor/apache-com-crl.ext -out "$emissao_tmp/apache-com-crl.crt" &&
+openssl verify -CAfile /root/ca-grupo2/ca.crt -CRLfile /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -crl_check -purpose sslserver -verify_hostname www.apachehttps.com.br "$emissao_tmp/apache-com-crl.crt" &&
+openssl x509 -in "$emissao_tmp/apache-com-crl.crt" -noout -pubkey > "$emissao_tmp/certificado-publica.pem" &&
+openssl pkey -in /root/ca-grupo2/servidor/apache.key -pubout > "$emissao_tmp/chave-publica.pem" &&
+cmp "$emissao_tmp/certificado-publica.pem" "$emissao_tmp/chave-publica.pem" &&
+cp -a --backup=numbered /root/ca-grupo2/servidor/apache-com-crl.crt /root/ca-grupo2/servidor/apache-com-crl.crt.antes-recuperacao &&
+install -o root -g root -m 644 "$emissao_tmp/apache-com-crl.crt" /root/ca-grupo2/servidor/apache-com-crl.crt
+
+Se o arquivo definitivo NÃO existia, não executar a linha cp; ela documenta a
+recuperação do arquivo vazio existente neste checkpoint. Não contornar outros
+erros. cmp silencioso significa igualdade. A validação usa a chave pública,
+não compara a chave privada com o certificado. Temporário evita arquivo vazio
+ativo em falha de senha. Não reinicializar ca.srl mesmo se a assinatura falhar.
+
+4. REGISTRO E CRL (NÃO REINICIALIZAR BANCO)
+openssl ca -config /root/ca-grupo2/revogacao/ca-crl.conf -valid /root/ca-grupo2/servidor/apache-com-crl.crt
+
+Esperado: Database updated. Se já registrado, preservar e não repetir o registro.
+-valid registra como válido, NÃO revoga. No relato, index.txt estava vazio antes.
+
+crl_tmp=$(mktemp -d /root/ca-grupo2/revogacao/atualizacao.XXXXXX) &&
+openssl ca -config /root/ca-grupo2/revogacao/ca-crl.conf -gencrl -out "$crl_tmp/grupo2-ca.crl.pem" &&
+openssl crl -in "$crl_tmp/grupo2-ca.crl.pem" -noout -verify -CAfile /root/ca-grupo2/ca.crt &&
+openssl verify -CAfile /root/ca-grupo2/ca.crt -CRLfile "$crl_tmp/grupo2-ca.crl.pem" -crl_check -purpose sslserver -verify_hostname www.apachehttps.com.br /root/ca-grupo2/servidor/apache-com-crl.crt &&
+cp -a --backup=numbered /root/ca-grupo2/revogacao/grupo2-ca.crl.pem /root/ca-grupo2/revogacao/grupo2-ca.crl.pem.antes-etapa7 &&
+install -o root -g root -m 600 "$crl_tmp/grupo2-ca.crl.pem" /root/ca-grupo2/revogacao/grupo2-ca.crl.pem &&
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -noout -lastupdate -nextupdate
+
+A senha é pedida novamente; não foi armazenada. Uma CRL sem entradas revogadas
+é válida. A CRL deve ser atualizada mesmo que nada tenha sido revogado.
+
+5. PACOTE E INSTALAÇÃO DOS ARQUIVOS
+rpm -q mod_ssl
+Se ausente:
+dnf install mod_ssl
+Confirmar s. DNF recuperou os 404 de um espelho e terminou Concluído no relato.
+Não considerar instalação falhada apenas por um erro intermediário de mirror.
+
+install -o root -g root -m 644 /root/ca-grupo2/servidor/apache-com-crl.crt /etc/pki/tls/certs/grupo2-apache.crt &&
+install -o root -g root -m 600 /root/ca-grupo2/servidor/apache.key /etc/pki/tls/private/grupo2-apache.key &&
+install -o root -g root -m 644 /root/ca-grupo2/ca.crt /etc/pki/tls/certs/grupo2-ca.crt &&
+install -d -o root -g root -m 755 /var/www/html/pki &&
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem -outform DER -out /var/www/html/pki/grupo2-ca.crl &&
+chmod 644 /var/www/html/pki/grupo2-ca.crl &&
+restorecon -Rv /var/www/html/pki /etc/pki/tls/certs/grupo2-apache.crt /etc/pki/tls/private/grupo2-apache.key /etc/pki/tls/certs/grupo2-ca.crt
+
+6. APACHE — BACKUP E CONFIGURAÇÃO
+cp -a --backup=numbered /etc/httpd/conf.d/ssl.conf /etc/httpd/conf.d/ssl.conf.antes-etapa7 &&
+cp -a --backup=numbered /etc/httpd/conf.d/grupo2-http.conf /etc/httpd/conf.d/grupo2-http.conf.antes-etapa7
+
+Conferir antes:
+grep -nE '^[[:space:]]*(Listen|ServerName|SSLEngine|SSLCertificateFile|SSLCertificateKeyFile)|^[[:space:]]*</?VirtualHost' /etc/httpd/conf.d/ssl.conf
+
+No pacote observado: Listen 443 https; <VirtualHost _default_:443>; certificados
+localhost.crt/key. O bloco abaixo é para ESSE estado inicial; executar UMA vez.
+Se já houver ServerName/ServerAlias configurados, não repetir o acréscimo.
+
+sed -i \
+  -e 's#^[[:space:]]*SSLCertificateFile .*#SSLCertificateFile /etc/pki/tls/certs/grupo2-apache.crt#' \
+  -e 's#^[[:space:]]*SSLCertificateKeyFile .*#SSLCertificateKeyFile /etc/pki/tls/private/grupo2-apache.key#' \
+  -e '/^<VirtualHost _default_:443>/a\    ServerName www.apachehttps.com.br\n    ServerAlias srv.apachehttps.com.br\n    DocumentRoot /var/www/html' \
+  /etc/httpd/conf.d/ssl.conf
+
+Preserva demais políticas TLS do pacote; não substituir ssl.conf inteiro.
+cat > /etc/httpd/conf.d/grupo2-http.conf <<'EOF'
+<VirtualHost *:80>
+    ServerName www.apachehttps.com.br
+    ServerAlias srv.apachehttps.com.br
+    DocumentRoot /var/www/html
+    RedirectMatch permanent "^/(?!pki/)(.*)$" "https://www.apachehttps.com.br/$1"
+    <Directory /var/www/html/pki>
+        Options -Indexes
+        AllowOverride None
+        Require all granted
+        AddType application/pkix-crl .crl
+    </Directory>
+    ErrorLog /var/log/httpd/grupo2-error.log
+    CustomLog /var/log/httpd/grupo2-access.log combined
+</VirtualHost>
+EOF
+
+chmod 644 /etc/httpd/conf.d/grupo2-http.conf
+restorecon -v /etc/httpd/conf.d/ssl.conf /etc/httpd/conf.d/grupo2-http.conf
+apachectl configtest && systemctl restart httpd
+httpd -S
+
+A exceção /pki/ mantém a CRL acessível sem depender da sessão HTTPS em validação.
+Não adicionar Redirect permanent / em paralelo: ele poderia redirecionar a CRL.
+O arquivo público da CA não é a chave; nunca configurar ca.key como chave Apache.
+
+7. FIREWALL ATUAL E PERMANENTE — ADICIONAR ANTES DE REMOVER
+firewall-cmd --zone=public --add-rich-rule='rule family="ipv4" source address="192.168.20.0/24" service name="http" accept'
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source address="192.168.20.0/24" service name="http" accept'
+firewall-cmd --zone=public --add-rich-rule='rule family="ipv4" source address="192.168.20.0/24" service name="https" accept'
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source address="192.168.20.0/24" service name="https" accept'
+Confira success nos quatro comandos. Se algum falhar, pare antes de remover.
+Somente se serviços http/https estiverem liberados em geral, remover:
+firewall-cmd --zone=public --remove-service=http
+firewall-cmd --permanent --zone=public --remove-service=http
+firewall-cmd --zone=public --remove-service=https
+firewall-cmd --permanent --zone=public --remove-service=https
+firewall-cmd --zone=public --list-all
+firewall-cmd --permanent --zone=public --list-all
+
+Esperado: regras DNS/HTTP/HTTPS com origem .20/24 em ambos; sem http/https/dns
+na lista geral de serviços. A associação permanente de interface pode vir do
+perfil NetworkManager; uma lista interfaces vazia no --permanent não comprova
+falha. A persistência efetiva será verificada após reboot na etapa 8.
+
+8. PÁGINA FINAL
+cp -a --backup=numbered /var/www/html/index.html /var/www/html/index.html.antes-etapa7
+cat > /var/www/html/index.html <<'EOF'
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Grupo 2 - Apache HTTPS</title></head>
+<body>
+<h1>Grupo 2 - Apache com HTTPS no Rocky Linux</h1>
+<p>Etapa 7: HTTPS configurado com certificado assinado pela CA interna.</p>
+<p>Site: www.apachehttps.com.br</p>
+<p>Autoridade certificadora: Grupo 2 CA Interna.</p>
+<p>HTTP redireciona para HTTPS.</p>
+<p>A lista de revogação permanece acessível por HTTP.</p>
+</body>
+</html>
+EOF
+
+chown root:root /var/www/html/index.html
+chmod 644 /var/www/html/index.html
+restorecon -v /var/www/html/index.html
+Não é necessário reiniciar Apache só por trocar o HTML.
+
+9. TESTES ROCKY E CLIENTES
+dig @192.168.20.50 www.apachehttps.com.br A +time=2 +tries=1
+dig @192.168.20.50 www.apachehttps.com.br A +tcp +time=2 +tries=1
+dig @192.168.20.50 -x 192.168.20.50 +time=2 +tries=1
+getent ahostsv4 www.apachehttps.com.br
+curl --noproxy '*' --fail --show-error --connect-timeout 5 --max-time 20 --cacert /etc/pki/tls/certs/grupo2-ca.crt -I https://www.apachehttps.com.br/
+curl --noproxy '*' --fail --show-error --connect-timeout 5 --max-time 20 --cacert /etc/pki/tls/certs/grupo2-ca.crt -IL http://www.apachehttps.com.br/
+curl --noproxy '*' --fail --show-error --connect-timeout 5 --max-time 20 -I http://192.168.20.50/pki/grupo2-ca.crl
+sha256sum /etc/pki/tls/certs/grupo2-ca.crt
+
+Esperado: DNS UDP/TCP .50; PTR srv; HTTPS200; HTTP301->200; CRL200,
+Content-Type application/pkix-crl. --cacert confia nesta raiz para a chamada,
+mas não importa a CA globalmente; tampouco garante sozinho verificação de CRL
+no curl/OpenSSL. A checagem explícita -crl_check está nos blocos anteriores.
+
+WINDOWS 11 — PREPARAÇÃO (SOMENTE SE NECESSÁRIA)
+Executar PowerShell como Administrador, FORA do SSH. F:\Downloads é o caminho
+usado no relato; ajuste para uma pasta existente no computador do Daniel.
+
+Get-DnsClientNrptRule
+
+Se ainda não houver regra correspondente ao domínio do laboratório:
+
+Add-DnsClientNrptRule -Namespace ".apachehttps.com.br" -NameServers "192.168.20.50" -Comment "Laboratorio Grupo 2"
+Clear-DnsClientCache
+
+Não duplicar uma regra já existente. Primeiro confira o inventário acima.
+Copie o certificado público (não copiar ca.key):
+
+New-Item -ItemType Directory -Path "F:\Downloads" -Force | Out-Null
+scp aula@192.168.20.50:/etc/pki/tls/certs/grupo2-ca.crt "F:\Downloads\grupo2-ca.crt"
+
+O scp pede a senha de aula. Confirme no servidor com sha256sum que o hash ainda
+é o esperado. Para o checkpoint 7 relatado, o valor é o usado abaixo:
+
+$ca = "F:\Downloads\grupo2-ca.crt"
+$esperado = "8129239e65400c647a5d6f848bd0a6acaab06e8b19573816bb429b1803ed2377"
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $ca).Hash -ne $esperado) {
+    throw "Hash diferente: pare e confira a origem."
+} else {
+    Import-Certificate -FilePath $ca -CertStoreLocation "Cert:\LocalMachine\Root"
+}
+
+Importar a CA estabelece confiança nessa autoridade no computador. Acesso negado
+(0x80070005): reabra o PowerShell como Administrador. Não é falha no Apache.
+O hash SHA-256 do ARQUIVO não deve ser comparado com fingerprint SHA-1/256 do
+certificado DER: são representações diferentes.
+
+FIREFOX
+Se necessário: Configurações > Privacidade e Segurança > Certificados > Ver
+certificados > Autoridades > Importar. Selecione o MESMO grupo2-ca.crt e marque
+confiança para identificar sites. Feche todas as janelas e abra novamente.
+No relato, Chrome/curl funcionaram antes do Firefox. O Firefox apresentou
+SEC_ERROR_BAD_SIGNATURE e o acesso funcionou após importar a CA atual.
+Havia testes anteriores com outra CA de mesmo nome: não confundir nome com
+identidade. Não criar exceção nem desabilitar verificações. Antes de remover uma
+CA antiga do laboratório, identifique sua impressão digital e exporte backup.
+Fingerprint SHA-1 da CA atual (identificação, não hash do arquivo):
+3B:4F:BC:D7:1A:42:3F:1E:41:E4:CF:14:6B:01:C0:21:1A:9F:51:C8.
+
+Resolve-DnsName www.apachehttps.com.br -Type A
+nslookup www.apachehttps.com.br 192.168.20.50
+nslookup 192.168.20.50 192.168.20.50
+Resolve-DnsName www.apachehttps.com.br -Server 192.168.20.50 -Type A -DnsOnly -TcpOnly
+Test-NetConnection 192.168.20.50 -Port 443
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 20 -I https://www.apachehttps.com.br/
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 20 -IL http://www.apachehttps.com.br/
+curl.exe --noproxy "*" --fail --connect-timeout 5 --max-time 20 -I http://192.168.20.50/pki/grupo2-ca.crl
+
+Linux Mint: seguir preparação e testes próprios no TXT 08; roteiro complementar,
+sem execução comprovada no relato. Navegador deve abrir sem exceção de risco.
+
+10. ESTADO VALIDADO E REPASSE
+Em 22/12/2026 18:05:07 UTC, relato comprovou configuração válida, named/httpd
+ativos/habilitados, firewall restrito atual/permanente e HTTP/HTTPS/CRL corretos.
+Chrome e Firefox funcionaram após confiar na CA atual. Serial do servidor:
+113D9E55D31EF22043660A8147B2988930C87BFC.
+Validade: 22/12/2026 17:42:30 UTC até 22/12/2027 17:42:30 UTC.
+CRL: lastUpdate 22/12/2026 17:44:18 UTC; nextUpdate 21/01/2027 17:44:18 UTC.
+Renovar/republicar ANTES de nextUpdate. Não há renovação automática configurada.
+Arquivos finais: ssl.conf, grupo2-http.conf, index.html, certificado/key/CA em
+/etc/pki/tls, CRL DER em /var/www/html/pki. Originais privados em /root/ca-grupo2.
+Não copiar chaves para pasta pública, Git ou cliente. OVA contém estado privado:
+repasse da VM somente aos integrantes autorizados do laboratório.
+sudo poweroff; exportar/clonar com VM desligada. Etapa 8: Daniel, roteiro 08.
