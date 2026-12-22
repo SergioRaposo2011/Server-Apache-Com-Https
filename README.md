@@ -37,7 +37,7 @@ Não execute um TXT inteiro como script. Copie cada campo no ambiente indicado: 
 | **5. Apache básico — HTTP** | Marcos | `httpd`, página por IP e firewall HTTP | [Repasse observado da VM 5](05-apache_http_repasse.txt) e link do checkpoint; não é reconstrução da instalação feita pelo Marcos. |
 | **6. Domínio no Apache — VirtualHost** | Sérgio | `ServerName`, diretório, página e logs | [Passo a passo 6](06-virtualhost_apache_resumo.txt); validado no Rocky e Windows. |
 | **7. SSL e HTTPS** | Sérgio | `mod_ssl`, certificado, CRL e redirecionamento | [Passo a passo 7](07-ssl_e_https_resumo.txt); testes e firewall aprovados no relato. |
-| **8. Testes finais e validação** | Daniel | DNS, HTTPS confiável, reinício e evidências | [Roteiro e resultados 8](08-testes_finais_e_validacao.txt); validação técnica Rocky/Windows aprovada antes e depois do reboot. Prints e exportação final a organizar. |
+| **8. Testes finais e validação** | Daniel | DNS, HTTPS confiável, reinício e evidências | [Roteiro e resultados 8](08-testes_finais_e_validacao.txt); validação técnica Rocky/Windows aprovada antes e depois do reboot. [VM final disponível](https://drive.google.com/file/d/1Ia47iLwdFgXZtIIoA0LP9YLIKwlI-Yv2/view?usp=sharing); prints da apresentação a organizar. |
 
 Esse quadro descreve a documentação e os repasses disponíveis na `main`, não uma auditoria do conteúdo das VMs exportadas.
 
@@ -98,9 +98,10 @@ O roteiro de rede contém comandos históricos. O utilitário correto é `hostna
 | **Etapa 5 — Apache** | [Google Drive — Instalação Apache](https://drive.google.com/file/d/13diBJorMyCD6CdT_uc4ldj7tO3fw4qCq/view) | VM recebida de Marcos: Apache instalado; o diagnóstico encontrou pasta do site vazia e resposta HTTP 403. |
 | **Etapa 6 — opção A** | [Google Drive — VirtualHost HTTP](https://drive.google.com/file/d/1_Dx_M03ubybJa-j4A8O_yCELmrJIrzwF/view?usp=sharing) | Página e domínio por HTTP validados; ponto de entrada para o clone da etapa 7. |
 | **Etapa 7 — opção A** | [Google Drive — HTTPS com CA interna](https://drive.google.com/file/d/1kwhXfsh0laVOPAEY0EdezmJ4wn5Nm29E/view?usp=sharing) | HTTPS, redirecionamento, CRL e firewall validados; ponto de entrada para Daniel. |
+| **Etapa 8 — VM final, opção A** | [Google Drive — VM final validada](https://drive.google.com/file/d/1Ia47iLwdFgXZtIIoA0LP9YLIKwlI-Yv2/view?usp=sharing) | Checkpoint final informado pelo grupo após os testes no Rocky e Windows, incluindo reinício. |
 
 
-**Os checkpoints desta sequência, incluindo as etapas 6 e 7, são da opção A.** Nenhum deles deve ser tratado como VM pronta da opção B. O checkpoint final da etapa 8 será acrescentado quando for fornecido. Os links 5–7 foram informados pelo grupo; nesta atualização não foi possível verificar acesso/download ou inspecionar as VMs exportadas.
+**Os checkpoints desta sequência, incluindo as etapas 6, 7 e 8, são da opção A.** Nenhum deles deve ser tratado como VM pronta da opção B. O checkpoint final da etapa 8 está na tabela acima. Os links 5–8 foram informados pelo grupo; nesta atualização não foi possível verificar acesso/download ou inspecionar as VMs exportadas.
 
 Conforme a conferência histórica registrada nos TXTs das etapas 3 e 4 em **22/12/2026 às 01:05 UTC** — **21/12 às 22:05 no fuso -03** — os dois arquivos do Drive permitiram acesso sem login e início de download HTTP 206. Foram lidos somente 1.024 bytes de cada arquivo, com assinatura RAR confirmada. Não houve download integral, extração nem inspeção do OVA interno.
 
@@ -213,3 +214,43 @@ A validação após reiniciar e a execução no Mint **ainda não foram comprova
 
 ---
 
+## ✅ Como Daniel Executa a Etapa 8
+
+1. Importe a VM 7, confira NAT + Host-Only e mantenha as outras `.50` desligadas.
+2. Siga as seções **1 a 4** do [TXT 8](08-testes_finais_e_validacao.txt) no Rocky: registre evidências, confira serviços, DNS, TLS, firewall e a CRL efetivamente baixada.
+3. Escolha o cliente: seção **5 para Windows 11** ou **6 para Linux Mint**. Importar a CA exige conferir o hash e, no Windows, PowerShell como Administrador. Os testes são feitos fora do SSH.
+4. Confira o navegador sem alerta e registre os resultados anteriores ao reinício.
+5. Execute o reinício planejado da seção **7**, reconecte e repita os testes do servidor e do cliente. Não iniciar serviços manualmente para mascarar falha no boot.
+6. Preencha a matriz da seção **8** com resultados reais e reúna prints. Somente então declare a validação final e exporte a VM desligada.
+
+Os TXTs são documentação com blocos copiáveis, não instaladores para executar de uma vez. Não rodar novamente a emissão do certificado para fazer os testes. Não incluir senhas/chaves nos prints ou no Git.
+
+
+### 📝 Acompanhamento da Etapa 8
+
+Em **22/12/2026 às 19:36:14 UTC**, o bloco inicial foi aprovado pelas saídas enviadas: relógio, rede, serviços, sintaxe Apache/BIND, portas e firewall atual/permanente. O [TXT 8](08-testes_finais_e_validacao.txt) registra os resultados na seção 11. A etapa permanece **em andamento**; a desconexão SSH inicial não foi considerada prova de reinício. Os testes desta rodada de TLS/CRL, DNS, cliente e persistência ainda serão executados.
+
+
+O bloco 2 da etapa 8 também foi aprovado pelas saídas enviadas: certificado do servidor com SAN/CDP corretos, assinatura da CRL válida, verificação explícita de revogação/hostname `OK` e hash da CA correspondente. O registro está na seção 12 do TXT 8; a CRL publicada, os testes do cliente e a repetição após reinício ainda estão pendentes nesta rodada.
+
+
+O bloco 3 também foi aprovado: DNS autoritativo UDP/TCP e reverso, resolução normal, HTTPS200, HTTP301→200 e CRL HTTP200. A CRL foi baixada, teve sua assinatura verificada e foi comparada com a fonte: conteúdo igual (seção 13 do TXT 8). A etapa continua em andamento, aguardando cliente e repetição após reinício.
+
+
+O bloco 4 no Windows 11/PowerShell 5.1 foi aprovado antes do reinício (19:41 UTC): DNS normal, direto/reverso e por TCP, conexão TCP443, HTTPS200, HTTP301→200 e CRL200. A transcrição foi salva em `Documents\Grupo2-Etapa8\antes-reinicio.txt`. Restam o reinício planejado e a repetição dos testes; a etapa 8 continua em andamento. As seções 14 e 15 do TXT 8 registram resultados e próximos comandos.
+
+
+O reinício planejado foi comprovado em **22/12/2026 às 19:46:10 UTC**: o identificador de boot mudou e `named`/`httpd` retornaram ativos e habilitados, sem comandos manuais de início no trecho apresentado. A seção 16 do TXT 8 registra os identificadores e horários. Restam os testes funcionais após esse boot no servidor e no Windows; a etapa permanece em andamento.
+
+
+Após o reinício, os testes do servidor enviados às **19:48 UTC** também passaram: rede, configurações, firewall, DNS direto TCP/reverso, resolução normal, certificado com CRL, HTTPS200, HTTP301→200 e CRL baixada/assinada igual à fonte. Falta enviar a consulta direta UDP dessa rodada e os testes do Windows/navegadores após boot (seção 17 do TXT 8).
+
+
+Os testes do **Windows após reiniciar** também passaram às **19:49:58 UTC**: DNS normal e explícito/TCP, acesso TCP443, HTTPS200, HTTP301→200 e CRL200, com transcrição salva. A seção 18 do TXT 8 registra esses resultados. Para fechar o registro, faltam a saída específica do DNS direto UDP pós-boot e a confirmação individual dos dois navegadores; prints e exportação final seguem como entrega do grupo.
+
+
+### ✅ Consolidação da Etapa 8 — 22/12/2026
+
+**Validação técnica Rocky + Windows concluída pelas saídas enviadas**, com reinício comprovado, serviços automáticos, DNS direto UDP/TCP/reverso, TLS/CRL, HTTPS200, HTTP301→200, CRL publicada validada e firewall restrito. A consulta direta UDP final passou às **19:51:37 UTC**, e o usuário relatou acesso ao site após boot. Veja a seção19 do [TXT8](08-testes_finais_e_validacao.txt).
+
+As notas anteriores de andamento são históricas. Restam organizar os prints da apresentação (identificando cada navegador), encerrar/salvar os registros. O link da VM final foi acrescentado à tabela de downloads. A [VM final da etapa 8](https://drive.google.com/file/d/1Ia47iLwdFgXZtIIoA0LP9YLIKwlI-Yv2/view?usp=sharing) foi disponibilizada pelo grupo; Mint não foi executado. Renovar e republicar a CRL antes de **21/01/2027 às 17:44:18 UTC**.
