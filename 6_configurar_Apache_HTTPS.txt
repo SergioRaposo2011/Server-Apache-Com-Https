@@ -1,0 +1,14 @@
+##Configuração do HTTPS no apache
+
+Roda Comando:
+#Instalado o SSL
+dnf install -y mod_ssl openssl php
+
+#Cria o certificado
+mkdir -p /etc/httpd/ssl
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -keyout /etc/httpd/ssl/servidor.key -out /etc/httpd/ssl/servidor.crt -subj "/C=BR/O=Projeto Academico/CN=192.168.0.1" -addext "subjectAltName=IP:192.168.0.1"
+chmod 600 /etc/httpd/ssl/servidor.key
+
+#Liberwa o HTTPS no firewall
+firewall-cmd --permanent --add-service=https
+firewall-cmd --reload
