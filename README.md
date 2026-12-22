@@ -14,8 +14,8 @@ Documentação do laboratório com **Rocky Linux, VirtualBox, BIND e Apache HTTP
 
 | Sua situação | Próximo passo |
 | :--- | :--- |
-| Vai instalar desde o início | Leia o [guia inicial](1-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt) e depois a [configuração de rede](Configura%C3%A7%C3%A3o%20da%20rede.txt). |
-| Recebeu a VM da etapa 3 | Confira o [repasse do certificado](03_dominio_e_certificado_resumo.txt) e continue na [etapa 4 — BIND](04_bind_e_zonas_dns_resumo.txt). |
+| Vai instalar desde o início | Leia o [guia inicial](01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt) e depois a [configuração de rede](02-Configura%C3%A7%C3%A3o%20da%20rede.txt). |
+| Recebeu a VM da etapa 3 | Confira o [repasse do certificado](03-dominio_e_certificado_resumo.txt) e continue na [etapa 4 — BIND](04-bind_e_zonas_dns_resumo.txt). |
 | Recebeu a VM da etapa 4 | Confira IP, hostname e DNS; depois siga para a **etapa 5 — Apache básico HTTP**, de Marcos. |
 | Precisa reproduzir ou conferir uma configuração | Os TXTs das etapas 3 e 4 incluem resumo, comandos completos, ambiente de execução, arquivos e critérios de validação. |
 
@@ -27,10 +27,10 @@ Não execute um TXT inteiro como script. Copie cada campo no ambiente indicado: 
 
 | Etapa | Responsável | Entrega | Material nesta branch |
 | :--- | :--- | :--- | :--- |
-| **1. Base da VM e pacotes** | Ítalo | Rocky 9.9, atualização e EPEL | [Guia inicial](1-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt); base concluída no repasse. |
-| **2. Rede e IP fixo** | Matheus e Marcos Rezende | NAT + Host-Only, IP fixo e hostname | [Roteiro de rede](Configura%C3%A7%C3%A3o%20da%20rede.txt); rede concluída no repasse. |
-| **3. Domínio e certificado** | Ítalo | CA interna, certificado do servidor, SAN e CRL | [Roteiro da opção A](03_dominio_e_certificado_resumo.txt) e checkpoint da VM. |
-| **4. BIND e zonas DNS** | Ítalo | DNS direto/reverso, permissões, firewall e testes | [Roteiro BIND](04_bind_e_zonas_dns_resumo.txt); validação registrada no Rocky e no Windows. |
+| **1. Base da VM e pacotes** | Ítalo | Rocky 9.9, atualização e EPEL | [Guia inicial](01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt); base concluída no repasse. |
+| **2. Rede e IP fixo** | Matheus e Marcos Rezende | NAT + Host-Only, IP fixo e hostname | [Roteiro de rede](02-Configura%C3%A7%C3%A3o%20da%20rede.txt); rede concluída no repasse. |
+| **3. Domínio e certificado** | Ítalo | CA interna, certificado do servidor, SAN e CRL | [Roteiro da opção A](03-dominio_e_certificado_resumo.txt) e checkpoint da VM. |
+| **4. BIND e zonas DNS** | Ítalo | DNS direto/reverso, permissões, firewall e testes | [Roteiro BIND](04-bind_e_zonas_dns_resumo.txt); validação registrada no Rocky e no Windows. |
 | **5. Apache básico — HTTP** | Marcos | `httpd`, página por IP e firewall HTTP | Próxima etapa após o checkpoint 4; roteiro ainda não publicado nesta branch. |
 | **6. Domínio no Apache — VirtualHost** | Sérgio | `ServerName`, diretório, página e logs | Roteiro ainda não publicado nesta branch. |
 | **7. SSL e HTTPS** | Sérgio | `mod_ssl`, certificado, CRL e redirecionamento | Roteiro ainda não publicado nesta branch. |
@@ -44,10 +44,10 @@ Esse quadro descreve a documentação e os repasses disponíveis na `main`, não
 
 | Arquivo | Conteúdo |
 | :--- | :--- |
-| [1-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt](1-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt) | Materiais de instalação, especificações da base e preparação com DNF. |
-| [Configuração da rede.txt](Configura%C3%A7%C3%A3o%20da%20rede.txt) | Justificativa de NAT + Host-Only, perfis NetworkManager, hostname e histórico inicial do DNS. |
-| [03_dominio_e_certificado_resumo.txt](03_dominio_e_certificado_resumo.txt) | Opção A: CA, chave/CSR, certificado com CDP, banco/CRL, comandos, arquivos e link da VM. |
-| [04_bind_e_zonas_dns_resumo.txt](04_bind_e_zonas_dns_resumo.txt) | BIND, configuração candidata, zonas, firewall, testes e link da VM. |
+| [01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt](01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt) | Materiais de instalação, especificações da base e preparação com DNF. |
+| [02-Configuração da rede.txt](02-Configura%C3%A7%C3%A3o%20da%20rede.txt) | Justificativa de NAT + Host-Only, perfis NetworkManager, hostname e histórico inicial do DNS. |
+| [03_dominio_e_certificado_resumo.txt](03-dominio_e_certificado_resumo.txt) | Opção A: CA, chave/CSR, certificado com CDP, banco/CRL, comandos, arquivos e link da VM. |
+| [04_bind_e_zonas_dns_resumo.txt](04-bind_e_zonas_dns_resumo.txt) | BIND, configuração candidata, zonas, firewall, testes e link da VM. |
 
 Os nomes `*_resumo.txt` foram mantidos, mas os arquivos **também contêm os comandos completos e os caminhos dos arquivos**.
 
