@@ -1,9 +1,9 @@
-Roteiro da parte de configuraÁ„o da rede (Parte de Marcos Rezende e Mateus Rezende)
+Roteiro da parte de configura√ß√£o da rede (Parte de Marcos Rezende e Mateus Rezende)
 Objetivos:
 
-- Definir o hostname com o domÌnio.
+- Definir o hostname com o dom√≠nio.
 - Configurar um IP fixo.
-- Configurar o DNS do domÌnio
+- Configurar o DNS do dom√≠nio
 - configura o Registro A
 - configurar Alias
 - resultado esperado conseguir usar o www.ApacheHTTPS.com.br
@@ -17,17 +17,17 @@ https://www.mediafire.com/file/5ip5aues99ujz0u/rockylinux.ova/file
 
 Por que o modelo NAT + Host-Only foi escolhido no lugar do Bridge( anteriormente definido pelo grupo)
 
-* Estabilidade para exportar o .ova: Em modo Bridge, a VM pega endereÁo direto da rede fÌsica/Wi-Fi local como roteador da aula, laboratÛrio ou casa. Ao mover o .ova para outro PC ou outra sala, o IP, o gateway ou o bloqueio de isolamento de clientes podem mudar e quebrar o acesso.
-* IP previsÌvel para o laboratÛrio: O Host-Only (enp0s8) permite fixar 192.168.20.50/24 com ipv4.never-default yes, mantendo um canal local est·vel com o computador hospedeiro sem disputar rota padr„o nem conflitar com o DHCP da rede externa. 
-* SaÌda externa sem expor a VM na LAN: O NAT (enp0s3) garante acesso ‡ internet, como instalar pacotes, testar google.com e encaminhar consultas no BIND via 8.8.8.8/1.1.1.1 sem exigir que a VM apareÁa como um host comum na rede fÌsica.
+* Estabilidade para exportar o .ova: Em modo Bridge, a VM pega endere√ßo direto da rede f√≠sica/Wi-Fi local como roteador da aula, laborat√≥rio ou casa. Ao mover o .ova para outro PC ou outra sala, o IP, o gateway ou o bloqueio de isolamento de clientes podem mudar e quebrar o acesso.
+* IP previs√≠vel para o laborat√≥rio: O Host-Only (enp0s8) permite fixar 192.168.20.50/24 com ipv4.never-default yes, mantendo um canal local est√°vel com o computador hospedeiro sem disputar rota padr√£o nem conflitar com o DHCP da rede externa. 
+* Sa√≠da externa sem expor a VM na LAN: O NAT (enp0s3) garante acesso √† internet, como instalar pacotes, testar google.com e encaminhar consultas no BIND via 8.8.8.8/1.1.1.1 sem exigir que a VM apare√ßa como um host comum na rede f√≠sica.
 
 1. Entrada como root e teste inicial de rede
 
 sudo -s
 ping -c 2 192.168.100.200
-Aqui foi feito a elevaÁ„o de privilÈgios para root j· que a maioria dos arquivos de rede, firewall e BIND exigem administraÁ„o e um teste r·pido de alcance ICMP antes de mexer nas interfaces. 
+Aqui foi feito a eleva√ß√£o de privil√©gios para root j√° que a maioria dos arquivos de rede, firewall e BIND exigem administra√ß√£o e um teste r√°pido de alcance ICMP antes de mexer nas interfaces. 
 
-2. CriaÁ„o e ajuste do perfil de rede enp0s8
+2. Cria√ß√£o e ajuste do perfil de rede enp0s8
 
 nmcli connection add type ethernet ifname enp0s8 con-name enp0s8 ipv4.addresses 192.168.20.50/24 ipv4.never-default yes connection.autoconnect yes
 
@@ -41,7 +41,7 @@ nmcli connection down enp0s8
 nmcli connection up enp0s8
 nmcli device status
 ip -4 addr show enp0s8
-Foi feito a criaÁ„o e ativaÁ„o do perfil enp0s8 com endereÁo IPv4 est·tico 192.168.20.50/24 e ipv4.never-default yes para n„o sobrescrever a rota padr„o, seguidas de testes de conectividade local e externa e de conferÍncia do estado dos dispositivos. 
+Foi feito a cria√ß√£o e ativa√ß√£o do perfil enp0s8 com endere√ßo IPv4 est√°tico 192.168.20.50/24 e ipv4.never-default yes para n√£o sobrescrever a rota padr√£o, seguidas de testes de conectividade local e externa e de confer√™ncia do estado dos dispositivos. 
 
 3. Hostname e mapeamento local em /etc/hosts
 
@@ -49,15 +49,15 @@ hostnameclt set-hostname srv.apachehttps.com.br
 /usr/bin/hostnamectl set-hostname srv.apachehttps.com.br
 echo "192.168.20.50 srv.apachehttps.com.br srv" >> /etc/hosts
 grep "srv.apachehttps.com.br" /etc/hosts
-Aqui foi criado a definiÁ„o do FQDN srv.apachehttps.com.br, que originou o srv login: apÛs o boot e inclus„o da resoluÁ„o local no /etc/hosts para o IP 192.168.20.50.
+Aqui foi criado a defini√ß√£o do FQDN srv.apachehttps.com.br, que originou o srv login: ap√≥s o boot e inclus√£o da resolu√ß√£o local no /etc/hosts para o IP 192.168.20.50.
 
-4. InstalaÁ„o do BIND, backup e configuraÁ„o (/etc/named.conf)
+4. Instala√ß√£o do BIND, backup e configura√ß√£o (/etc/named.conf)
 
 dnf install -y bind bind-utils nano
 cp /etc/named.conf /etc/named.conf.bak
 nano /etc/named.conf
 named-checkconf
-Foi instalado o servidor DNS (bind), utilit·rios (bind-utils, como dig) e editor nano, criaÁ„o de backup do named.conf e validaÁ„o sint·tica com named-checkconf.
+Foi instalado o servidor DNS (bind), utilit√°rios (bind-utils, como dig) e editor nano, cria√ß√£o de backup do named.conf e valida√ß√£o sint√°tica com named-checkconf.
 Depois foi usado o nano /etc/named.conf
 
 options {
@@ -76,9 +76,9 @@ zone "apachehttps.com.br" IN {
         file "apachehttps.com.br.zone";
         allow-update { none; };
 };
-Foi feito a habilitaÁ„o de recurs„o e encaminhamento para 8.8.8.8 / 1.1.1.1, liberaÁ„o de consultas (allow-query { any; };) e declaraÁ„o da zona autoritativa apachehttps.com.br apontando para apachehttps.com.br.zone. 
+Foi feito a habilita√ß√£o de recurs√£o e encaminhamento para 8.8.8.8 / 1.1.1.1, libera√ß√£o de consultas (allow-query { any; };) e declara√ß√£o da zona autoritativa apachehttps.com.br apontando para apachehttps.com.br.zone. 
 
-5. Arquivo de zona, permissıes, SELinux e firewall
+5. Arquivo de zona, permiss√µes, SELinux e firewall
 
 cat << 'EOF' > /var/named/apachehttps.com.br.zone
 $TTL 86400
@@ -103,18 +103,18 @@ named-checkzone apachehttps.com.br /var/named/apachehttps.com.br.zone
 systemctl enable --now named
 firewall-cmd --permanent --add-service=dns
 firewall-cmd --reload
-Foi criada a zona direta com registros SOA, NS, A (192.168.20.50) e CNAME (www -> srv.apachehttps.com.br.), ajuste de posse/permiss„o e contexto SELinux, validaÁ„o da zona (OK, serial 2026121801), ativaÁ„o do named no boot e liberaÁ„o permanente do serviÁo dns no firewalld. 
+Foi criada a zona direta com registros SOA, NS, A (192.168.20.50) e CNAME (www -> srv.apachehttps.com.br.), ajuste de posse/permiss√£o e contexto SELinux, valida√ß√£o da zona (OK, serial 2026121801), ativa√ß√£o do named no boot e libera√ß√£o permanente do servi√ßo dns no firewalld. 
 
 6. DNS local no NetworkManager (enp0s3)
 
 nmcli connection modify enp0s3 ipv4.ignore-auto-dns yes ipv4.dns 127.0.0.1
 nmcli connection up enp0s3
-Aqui foi forÁada a interface enp0s3 a ignorar DNS autom·tico e usar 127.0.0.1 como resolvedor. 
+Aqui foi for√ßada a interface enp0s3 a ignorar DNS autom√°tico e usar 127.0.0.1 como resolvedor. 
 
-7. ValidaÁ„o
+7. Valida√ß√£o
 
 dig @127.0.0.1 www.apachehttps.com.br +short
 ping -c 2 www.apachehttps.com.br
 ping -c 2 google.com
-Aqui tem a confirmaÁ„o da resoluÁ„o local, como srv.apachehttps.com.br. e 192.168.20.50, conectividade interna e externa sem perda de pacotes.
+Aqui tem a confirma√ß√£o da resolu√ß√£o local, como srv.apachehttps.com.br. e 192.168.20.50, conectividade interna e externa sem perda de pacotes.
 
