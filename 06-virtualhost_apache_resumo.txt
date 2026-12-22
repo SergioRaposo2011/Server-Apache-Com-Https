@@ -1,0 +1,126 @@
+GRUPO 2 — ROCKY LINUX 9.9 / APACHE HTTPS — OPÇÃO A
+Referência: execução relatada em 22/12/2026. NAT + Host-Only.
+Servidor: 192.168.20.50/24; hospedeiro: 192.168.20.1/24.
+Hostname: srv.apachehttps.com.br. Site: www.apachehttps.com.br.
+Somente uma VM com IP .50 ligada por vez. Não executar este TXT inteiro como
+script: copie os blocos na ordem, no ambiente indicado, e confira os resultados.
+Não publicar chaves privadas, senhas, tokens ou backups privados no Git.
+Links de VMs fornecidos pelo grupo; disponibilidade de download e conteúdo dos
+arquivos não foram verificados nesta atualização. Não se presume o formato do
+arquivo publicado: se compactado, extraia e localize o OVA antes de importar.
+
+ETAPA 6 — DOMÍNIO NO APACHE / VIRTUALHOST — SÉRGIO
+
+VM DE ENTRADA — ETAPA 5 (MARCOS):
+https://drive.google.com/file/d/13diBJorMyCD6CdT_uc4ldj7tO3fw4qCq/view
+VM DE SAÍDA — ETAPA 6:
+https://drive.google.com/file/d/1_Dx_M03ubybJa-j4A8O_yCELmrJIrzwF/view?usp=sharing
+
+1. ESTADO RECEBIDO E OBJETIVO
+Na VM recebida, httpd e named estavam ativos/habilitados, rede e DNS corretos.
+httpd 2.4.62-13.el9_9.10 instalado; mod_ssl ausente. Nenhum VirtualHost.
+/var/www/html estava vazio. HTTP retornava 403 e o log AH01276 confirmava falta
+de DirectoryIndex; não era necessário reinstalar nem desativar SELinux.
+Firewall tinha http/https liberados em geral; a restrição foi feita na etapa 7.
+Objetivo: servir a página por HTTP usando www.apachehttps.com.br, SEM ainda
+ativar HTTPS ou redirecionamento. Se recebeu a VM 6 pronta, valide; não refaça.
+
+2. DIAGNÓSTICO — ROCKY
+Entre por ssh aula@192.168.20.50 e envie sudo -i sozinho. Aguarde root.
+hostnamectl --static
+ip -4 address
+ip route
+rpm -q httpd mod_ssl bind bind-utils
+systemctl is-active named httpd
+systemctl is-enabled named httpd
+apachectl configtest
+httpd -S
+firewall-cmd --zone=public --list-all
+ls -lah /etc/httpd/conf.d/ /var/www/html/
+
+3. BACKUPS E PÁGINA — ROCKY ROOT
+cp -a --backup=numbered /etc/httpd/conf/httpd.conf /etc/httpd/conf/httpd.conf.antes-etapa6
+
+Se index.html ou grupo2-http.conf JÁ existirem, preserve antes de alterar:
+cp -a --backup=numbered /var/www/html/index.html /var/www/html/index.html.antes-etapa6
+cp -a --backup=numbered /etc/httpd/conf.d/grupo2-http.conf /etc/httpd/conf.d/grupo2-http.conf.antes-etapa6
+Os dois últimos comandos só se aplicam a arquivos existentes. Na VM recebida,
+esses arquivos não existiam. Não sobrescrever uma instalação já em HTTPS.
+
+cat > /var/www/html/index.html <<'EOF'
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Grupo 2 - Apache HTTP</title></head>
+<body>
+<h1>Grupo 2 - Apache no Rocky Linux</h1>
+<p>Etapa 6: domínio e VirtualHost HTTP configurados.</p>
+<p>Site: www.apachehttps.com.br</p>
+<p>Próxima etapa: ativação do HTTPS com CA interna.</p>
+</body>
+</html>
+EOF
+
+chown root:root /var/www/html/index.html
+chmod 644 /var/www/html/index.html
+restorecon -v /var/www/html/index.html
+
+4. VIRTUALHOST — ROCKY ROOT
+cat > /etc/httpd/conf.d/grupo2-http.conf <<'EOF'
+<VirtualHost *:80>
+    ServerName www.apachehttps.com.br
+    ServerAlias srv.apachehttps.com.br
+    DocumentRoot /var/www/html
+    DirectoryIndex index.html
+    <Directory /var/www/html>
+        Options -Indexes
+        AllowOverride None
+        Require all granted
+    </Directory>
+    ErrorLog /var/log/httpd/grupo2-error.log
+    CustomLog /var/log/httpd/grupo2-access.log combined
+</VirtualHost>
+EOF
+
+chown root:root /etc/httpd/conf.d/grupo2-http.conf
+chmod 644 /etc/httpd/conf.d/grupo2-http.conf
+restorecon -v /etc/httpd/conf.d/grupo2-http.conf
+apachectl configtest && systemctl reload httpd
+httpd -S
+
+POR QUÊ ESTES COMANDOS
+cat com EOF grava um arquivo completo, evitando duplicações por edição manual.
+O EOF entre aspas impede expansão de variáveis pelo shell. Como estamos em root,
+não é necessário sudo tee; com aula, usar sudo tee em vez de sudo echo > arquivo.
+ServerName é o nome principal; ServerAlias aceita srv; DocumentRoot escolhe a
+pasta; DirectoryIndex define a página. -Indexes impede listar diretórios vazios.
+Require all granted libera leitura HTTP, sem conceder escrita no sistema.
+AllowOverride None centraliza as regras na configuração, sem .htaccess.
+Não usar chmod 777: arquivos 644 e diretórios acessíveis bastam; restorecon
+aplica o contexto SELinux. configtest valida sintaxe; && impede reload se falhar.
+conf.d separa o site da configuração global. Não criar outro Listen 80: já existe.
+
+5. TESTES — ROCKY
+curl --noproxy '*' --fail --connect-timeout 5 --max-time 15 -I http://192.168.20.50/
+curl --noproxy '*' --fail --resolve www.apachehttps.com.br:80:192.168.20.50 -I http://www.apachehttps.com.br/
+getent ahostsv4 www.apachehttps.com.br
+curl --noproxy '*' --fail --connect-timeout 5 --max-time 15 -I http://www.apachehttps.com.br/
+
+6. TESTES — WINDOWS, FORA DO SSH
+nslookup www.apachehttps.com.br 192.168.20.50
+Resolve-DnsName www.apachehttps.com.br -Type A
+curl.exe --noproxy "*" --fail --resolve www.apachehttps.com.br:80:192.168.20.50 -I http://www.apachehttps.com.br/
+curl.exe --noproxy "*" --fail -I http://www.apachehttps.com.br/
+
+No Mint: dig @192.168.20.50 www.apachehttps.com.br A; usar os mesmos curls do
+Rocky. Consulta a DNS explícito e --resolve não configuram o DNS normal do host.
+Se a resolução normal falhar, conferir a política DNS Windows da etapa 8 ou o
+perfil de rede do Mint; não modificar o BIND se consultas explícitas funcionam.
+
+7. RESULTADO E CHECKPOINT
+Validado no relato: Syntax OK, VirtualHost *:80, resolução normal .50 e HTTP200
+no Rocky e Windows; página exibida no navegador. Os 403 antigos precediam a
+criação da página e não eram falhas novas. Não foi testado Mint neste relato.
+Se falhar: tail -n 40 /var/log/httpd/grupo2-error.log e error_log.
+Após validar: sudo poweroff; aguardar Desligada no VirtualBox; criar CLONE
+COMPLETO para etapa 7 e preservar a VM 6. Não ligar clones com mesmo IP juntos.
+Arquivos entregues: index.html, grupo2-http.conf, logs e backup do httpd.conf.

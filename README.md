@@ -4,9 +4,9 @@
 
 Documentação do laboratório com **Rocky Linux, VirtualBox, BIND e Apache HTTPS**, organizada por etapas e responsáveis para que cada integrante continue a VM recebida do anterior.
 
-**Os certificados e os checkpoints das etapas 3 e 4 publicados aqui pertencem exclusivamente à opção A — CA interna/privada.**
+**Os certificados e os checkpoints das etapas 3 a 7 publicados aqui pertencem exclusivamente à opção A — CA interna/privada.**
 
-> **Atualização da rede:** a instalação inicial acima foi documentada em Bridge. A partir da etapa 2, o laboratório passou a usar **NAT + Host-Only**, com servidor **192.168.20.50/24**. Para continuar as VMs das etapas 2, 3 ou 4, siga a configuração vigente detalhada abaixo.
+> **Atualização da rede:** a instalação inicial foi documentada em Bridge. A partir da etapa 2, o laboratório passou a usar **NAT + Host-Only**, com servidor **192.168.20.50/24**. Para continuar as VMs das etapas 2, 3 ou 4, siga a configuração vigente detalhada abaixo.
 
 ---
 
@@ -17,7 +17,10 @@ Documentação do laboratório com **Rocky Linux, VirtualBox, BIND e Apache HTTP
 | Vai instalar desde o início | Leia o [guia inicial](01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt) e depois a [configuração de rede](02-Configura%C3%A7%C3%A3o%20da%20rede.txt). |
 | Recebeu a VM da etapa 3 | Confira o [repasse do certificado](03-dominio_e_certificado_resumo.txt) e continue na [etapa 4 — BIND](04-bind_e_zonas_dns_resumo.txt). |
 | Recebeu a VM da etapa 4 | Confira IP, hostname e DNS; depois siga para a **etapa 5 — Apache básico HTTP**, de Marcos. |
-| Precisa reproduzir ou conferir uma configuração | Os TXTs das etapas 3 e 4 incluem resumo, comandos completos, ambiente de execução, arquivos e critérios de validação. |
+| Recebeu a VM da etapa 5 | Confira o [repasse HTTP](05-apache_http_repasse.txt) e siga o [roteiro da etapa 6](06-virtualhost_apache_resumo.txt). |
+| Recebeu a VM da etapa 6 | Preserve o checkpoint e use um clone completo para a [etapa 7 — HTTPS](07-ssl_e_https_resumo.txt). |
+| Recebeu a VM da etapa 7 | Não reinstale nem reemita a CA; execute a [etapa 8 — Daniel](08-testes_finais_e_validacao.txt), incluindo testes após reiniciar. |
+| Precisa reproduzir ou conferir uma configuração | Os TXTs das etapas 3, 4, 6, 7 e 8 incluem resumo, comandos completos, ambiente de execução, arquivos e critérios de validação. |
 
 Não execute um TXT inteiro como script. Copie cada campo no ambiente indicado: Rocky, Windows ou Mint. Envie `sudo -i` sozinho e aguarde o prompt root antes do próximo campo.
 
@@ -31,10 +34,10 @@ Não execute um TXT inteiro como script. Copie cada campo no ambiente indicado: 
 | **2. Rede e IP fixo** | Matheus e Marcos Rezende | NAT + Host-Only, IP fixo e hostname | [Roteiro de rede](02-Configura%C3%A7%C3%A3o%20da%20rede.txt); rede concluída no repasse. |
 | **3. Domínio e certificado** | Ítalo | CA interna, certificado do servidor, SAN e CRL | [Roteiro da opção A](03-dominio_e_certificado_resumo.txt) e checkpoint da VM. |
 | **4. BIND e zonas DNS** | Ítalo | DNS direto/reverso, permissões, firewall e testes | [Roteiro BIND](04-bind_e_zonas_dns_resumo.txt); validação registrada no Rocky e no Windows. |
-| **5. Apache básico — HTTP** | Marcos | `httpd`, página por IP e firewall HTTP | Próxima etapa após o checkpoint 4; roteiro ainda não publicado nesta branch. |
-| **6. Domínio no Apache — VirtualHost** | Sérgio | `ServerName`, diretório, página e logs | Roteiro ainda não publicado nesta branch. |
-| **7. SSL e HTTPS** | Sérgio | `mod_ssl`, certificado, CRL e redirecionamento | Roteiro ainda não publicado nesta branch. |
-| **8. Testes finais e validação** | Daniel | DNS, HTTPS confiável, reinício e evidências | Roteiro ainda não publicado nesta branch. |
+| **5. Apache básico — HTTP** | Marcos | `httpd`, página por IP e firewall HTTP | [Repasse observado da VM 5](05-apache_http_repasse.txt) e link do checkpoint; não é reconstrução da instalação feita pelo Marcos. |
+| **6. Domínio no Apache — VirtualHost** | Sérgio | `ServerName`, diretório, página e logs | [Passo a passo 6](06-virtualhost_apache_resumo.txt); validado no Rocky e Windows. |
+| **7. SSL e HTTPS** | Sérgio | `mod_ssl`, certificado, CRL e redirecionamento | [Passo a passo 7](07-ssl_e_https_resumo.txt); testes e firewall aprovados no relato. |
+| **8. Testes finais e validação** | Daniel | DNS, HTTPS confiável, reinício e evidências | [Roteiro e resultados 8](08-testes_finais_e_validacao.txt); validação técnica Rocky/Windows aprovada antes e depois do reboot. Prints e exportação final a organizar. |
 
 Esse quadro descreve a documentação e os repasses disponíveis na `main`, não uma auditoria do conteúdo das VMs exportadas.
 
@@ -48,6 +51,10 @@ Esse quadro descreve a documentação e os repasses disponíveis na `main`, não
 | [02-Configuração da rede.txt](02-Configura%C3%A7%C3%A3o%20da%20rede.txt) | Justificativa de NAT + Host-Only, perfis NetworkManager, hostname e histórico inicial do DNS. |
 | [03-dominio_e_certificado_resumo.txt](03-dominio_e_certificado_resumo.txt) | Opção A: CA, chave/CSR, certificado com CDP, banco/CRL, comandos, arquivos e link da VM. |
 | [04-bind_e_zonas_dns_resumo.txt](04-bind_e_zonas_dns_resumo.txt) | BIND, configuração candidata, zonas, firewall, testes e link da VM. |
+| [05-apache_http_repasse.txt](05-apache_http_repasse.txt) | Link da VM de Marcos e diagnóstico do estado recebido: Apache ativo, pasta vazia e HTTP 403 por ausência de index. |
+| [06-virtualhost_apache_resumo.txt](06-virtualhost_apache_resumo.txt) | Página HTTP, VirtualHost, comandos, justificativas, testes e checkpoint 6. |
+| [07-ssl_e_https_resumo.txt](07-ssl_e_https_resumo.txt) | Recuperação do certificado vazio, CA preservada, CRL, Apache HTTPS, firewall, clientes e checkpoint 7. |
+| [08-testes_finais_e_validacao.txt](08-testes_finais_e_validacao.txt) | Roteiro de Daniel: evidências, servidor, Windows/Mint, navegador e validação após reiniciar. |
 
 Os nomes `*_resumo.txt` foram mantidos, mas os arquivos **também contêm os comandos completos e os caminhos dos arquivos**.
 
@@ -69,7 +76,7 @@ Os PDFs, HTMLs com botões Copiar e scripts clientes mencionados nos TXTs **aind
 | Hostname | **`srv.apachehttps.com.br`** |
 | Site da opção A | **`www.apachehttps.com.br`** |
 | DNS IPv4 da VM após validar o BIND | `127.0.0.1` |
-| Firewall | Zona `public`; DNS restrito a `192.168.20.0/24` |
+| Firewall no checkpoint 7 | Zona `public`; DNS, HTTP e HTTPS restritos a `192.168.20.0/24`, no estado atual e permanente |
 
 O **NAT fornece saída para a internet**. O **Host-Only permite acesso local entre hospedeiro e VM** com endereço previsível. Esse modelo substituiu o Bridge descrito no guia inicial. Use `192.168.20.x`; a faixa `192.168.56.x` de exemplos anteriores não é a configuração adotada.
 
@@ -88,12 +95,14 @@ O roteiro de rede contém comandos históricos. O utilitário correto é `hostna
 | **Etapa 2 — VM com rede configurada** | [MediaFire — rockylinux.ova](https://www.mediafire.com/file/5ip5aues99ujz0u/rockylinux.ova/file) | Checkpoint informado no roteiro da etapa 2. |
 | **Etapa 3 — opção A** | [Google Drive — CA interna/privada](https://drive.google.com/file/d/1e4cImCUl775GHcG4OE2XpUxngd_mBn81/view?usp=sharing) | RAR da VM exportada após domínio/certificado, conforme o repasse. |
 | **Etapa 4 — opção A** | [Google Drive — BIND e zonas](https://drive.google.com/file/d/1dVg8s0vzgVzW9PR8xs2gu79acSUfbtBD/view?usp=sharing) | RAR da VM exportada para continuar após a configuração DNS, conforme o repasse. |
-| **Etapa 5 — Apache** | [Google Drive — Instalação Apache](https://drive.google.com/file/d/13diBJorMyCD6CdT_uc4ldj7tO3fw4qCq/view?usp=sharing) | Checkpoint com Apache instalado e firewall liberado para as portas 80 e 443. |
+| **Etapa 5 — Apache** | [Google Drive — Instalação Apache](https://drive.google.com/file/d/13diBJorMyCD6CdT_uc4ldj7tO3fw4qCq/view) | VM recebida de Marcos: Apache instalado; o diagnóstico encontrou pasta do site vazia e resposta HTTP 403. |
+| **Etapa 6 — opção A** | [Google Drive — VirtualHost HTTP](https://drive.google.com/file/d/1_Dx_M03ubybJa-j4A8O_yCELmrJIrzwF/view?usp=sharing) | Página e domínio por HTTP validados; ponto de entrada para o clone da etapa 7. |
+| **Etapa 7 — opção A** | [Google Drive — HTTPS com CA interna](https://drive.google.com/file/d/1kwhXfsh0laVOPAEY0EdezmJ4wn5Nm29E/view?usp=sharing) | HTTPS, redirecionamento, CRL e firewall validados; ponto de entrada para Daniel. |
 
 
-**Os links das etapas 3 e 4 são somente da opção A.** Nenhum deles deve ser tratado como VM pronta da opção B. Os links dos próximos checkpoints serão acrescentados quando forem fornecidos.
+**Os checkpoints desta sequência, incluindo as etapas 6 e 7, são da opção A.** Nenhum deles deve ser tratado como VM pronta da opção B. O checkpoint final da etapa 8 será acrescentado quando for fornecido. Os links 5–7 foram informados pelo grupo; nesta atualização não foi possível verificar acesso/download ou inspecionar as VMs exportadas.
 
-Conforme a conferência registrada nos TXTs em **22/12/2026 às 01:05 UTC** — **21/12 às 22:05 no fuso -03** — os dois arquivos do Drive permitiram acesso sem login e início de download HTTP 206. Foram lidos somente 1.024 bytes de cada arquivo, com assinatura RAR confirmada. Não houve download integral, extração nem inspeção do OVA interno.
+Conforme a conferência histórica registrada nos TXTs das etapas 3 e 4 em **22/12/2026 às 01:05 UTC** — **21/12 às 22:05 no fuso -03** — os dois arquivos do Drive permitiram acesso sem login e início de download HTTP 206. Foram lidos somente 1.024 bytes de cada arquivo, com assinatura RAR confirmada. Não houve download integral, extração nem inspeção do OVA interno.
 
 | Checkpoint | Arquivo publicado | Tamanho retornado pelo download |
 | :--- | :--- | ---: |
@@ -110,7 +119,7 @@ O Drive exibe aproximadamente **3,1 G** e pode pedir confirmação porque o arqu
 2. Baixe o arquivo. Para `.rar`, extraia com WinRAR, 7-Zip ou ferramenta compatível e localize o `.ova` informado no repasse.
 3. No VirtualBox, use **Arquivo → Importar Appliance**. Se o conteúdo extraído for diferente, confirme com o responsável pelo checkpoint.
 4. Ajuste o adaptador 1 para NAT e o adaptador 2 para a rede Host-Only do seu computador; confira `.1/24` no hospedeiro e cabos virtuais conectados.
-5. Deixe as outras VMs `.50` desligadas e inicie a importada. Usuário de referência: `aula`. Os dados da base estão no [guia inicial](1-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt); confirme com o responsável se houve mudança no checkpoint.
+5. Deixe as outras VMs `.50` desligadas e inicie a importada. Usuário de referência: `aula`. Os dados da base estão no [guia inicial](01-guia_inicial_vm_rocky_linux_9_9_grupo_2.txt); confirme com o responsável se houve mudança no checkpoint.
 6. Confira IP, rota, hostname e serviços antes de alterar arquivos. Para reativar perfis de rede, prefira a console do VirtualBox: SSH pode cair.
 7. Leia o TXT da etapa recebida, execute os testes e registre as saídas. Continue a próxima parte sem recriar o que já foi entregue e validado.
 
@@ -131,7 +140,7 @@ Na opção A, o **certificado do servidor é assinado pela CA interna**. A raiz 
 | `/root/ca-grupo2/servidor/apache-com-crl.ext` | Extensões da emissão final. |
 | `/root/ca-grupo2/ca.srl` | Estado de serial da emissão; preservar. |
 | `/root/ca-grupo2/revogacao/index.txt` e `crlnumber` | Banco e contador da CRL; preservar sem reinicializar. |
-| `/root/ca-grupo2/revogacao/grupo2-ca.crl.pem` | CRL a publicar na etapa 7 e atualizar antes de `nextUpdate`. |
+| `/root/ca-grupo2/revogacao/grupo2-ca.crl.pem` | CRL fonte publicada na etapa 7; atualizar e republicar antes de `nextUpdate`. |
 | `/etc/named.conf` | Configuração DNS ativa; o arquivo `.grupo2-candidato` pertence ao método revisado de preparação/validação. |
 | `/var/named/apachehttps.com.br.zone` | Zona direta do domínio interno. |
 | `/var/named/20.168.192.rev` | Zona reversa da rede do laboratório. |
@@ -181,22 +190,26 @@ Escolha o sistema do hospedeiro; não é necessário ter ambos. São consultas a
 
 Se aparecer `recursion redefined`, não avance: confira duplicações e mantenha `directory "/var/named";`. Serviço antigo ativo não prova que uma configuração nova foi aplicada. A etapa 4 traz backup e validação do candidato antes da substituição.
 
-## 🧪 Conferência ao Receber a Etapa 4
+## 🧪 Estado Validado nas Etapas 6 e 7
 
-Na **VM Rocky**, os comandos abaixo conferem o estado atual; não refazem a configuração:
+A etapa 6 foi executada sobre a VM recebida de Marcos: a rede e o BIND estavam corretos, mas `/var/www/html` estava vazio. O log `AH01276` explicou os HTTP 403. Após criar a página e o VirtualHost em `/etc/httpd/conf.d/grupo2-http.conf`, o acesso pelo IP e pelo domínio retornou **200** no Rocky e no Windows.
 
-```bash
-httpd -t
-systemctl status httpd
-firewall-cmd --list-all
-```
+Na etapa 7 foi encontrado `apache-com-crl.crt` com **0 bytes**. A CA e as chaves foram conferidas e preservadas; o certificado foi assinado em arquivo temporário, validado e registrado no banco. Não houve criação de outra CA nem reinicialização de banco/contadores. O [TXT 7](07-ssl_e_https_resumo.txt) separa a recuperação histórica das verificações para quem recebe a VM pronta.
 
-No **Windows 11 hospedeiro**, em outro PowerShell **fora do SSH**:
+| Dado do checkpoint 7 | Valor registrado |
+| :--- | :--- |
+| Certificado do servidor | `/etc/pki/tls/certs/grupo2-apache.crt` |
+| Chave privada do servidor | `/etc/pki/tls/private/grupo2-apache.key`, root:root, modo 600 |
+| CA pública para cliente | `/etc/pki/tls/certs/grupo2-ca.crt` |
+| SHA-256 do arquivo da CA | `8129239e65400c647a5d6f848bd0a6acaab06e8b19573816bb429b1803ed2377` |
+| Serial do servidor | `113D9E55D31EF22043660A8147B2988930C87BFC` |
+| Validade do servidor | 22/12/2026 17:42:30 UTC a 22/12/2027 17:42:30 UTC |
+| CRL pública | `http://192.168.20.50/pki/grupo2-ca.crl` |
+| Prazo da CRL atual | **21/01/2027 às 17:44:18 UTC**; renovar e republicar antes desse limite |
 
-```powershell
-Add-DnsClientNrptRule -Namespace "www.apachehttps.com.br" -NameServers "192.168.20.50"
-Add-DnsClientNrptRule -Namespace "apachehttps.com.br" -NameServers "192.168.20.50"
-ipconfig /flushdns
-```
+Os testes registrados em **22/12/2026 às 18:05:07 UTC** confirmaram `Syntax OK`, serviços ativos/habilitados, HTTPS **200**, HTTP **301 → 200**, CRL **200** com `application/pkix-crl` e regras de firewall restritas atuais/permanentes. Chrome e Firefox acessaram após confiar na CA atual. No Firefox houve erro de assinatura antes da importação dessa CA; CAs antigas com mesmo nome exigem conferir a identidade, não apenas o nome.
 
-Após os comandos abrir no navegador "http://apachehttps.com.br" e "http://www.apachehttps.com.br" 
+A validação após reiniciar e a execução no Mint **ainda não foram comprovadas neste relato**. O checkpoint 7 está pronto para Daniel realizar a etapa 8; isso não equivale à aprovação automática de toda a matriz de aceite.
+
+---
+
