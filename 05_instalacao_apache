@@ -1,0 +1,46 @@
+Roteiro da parte de instalação do Apache:
+
+0. Logar como root:
+
+sudo -s
+
+1. Instalar o serviço do apache
+
+dnf -y install httpd
+
+1.1. Verifique se instalou corretamente, caso sim deve retornar "Syntax OK"
+
+httpd -t
+
+2. Iniciar o serviço e garantir que inicie junte com a inicialização da máquina
+
+systemctl enable httpd --now
+
+2.1 Verifique se o serviço está rodando, procure no retorno se estar "enabled" com status active (running)
+
+systemctl status httpd
+
+3. Liberar no firewall as portas utilizadas tanto pelo HTTP(80), quanto pelo HTTPS(443)
+
+firewall-cmd --permanent --add-service=http
+firewall-cmd --permanent --add-service=https
+firewall-cmd --reload
+
+3.1. Verifique se as regras do firewal foram aplicadas, caso sim na lista de "services" deve estar presente "http" e "https"
+
+firewall-cmd --list-all
+
+4. Verificando no windows hospedeiro
+
+4.1 No powershell como admin, configure para que use o Rocky Linux como servidor DNS para os dominios "www.apachehttps.com.br" e "apachehttps.com.br":
+
+Add-DnsClientNrptRule -Namespace "www.apachehttps.com.br" -NameServers "192.168.20.50"
+Add-DnsClientNrptRule -Namespace "apachehttps.com.br" -NameServers "192.168.20.50"
+
+4.2 Ainda no powershell limpe o cache o dns
+
+ipconfig /flushdns
+
+4.3 Acesse no navegador "http://www.apachehttps.com.br" ou "http://apachehttps.com.br", deve aparecer a página default do Apache
+
+OBS: apesar de já estar liberado a porta do https no firewall, no Apache ainda não foi configurado o HTTPS.
