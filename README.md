@@ -88,6 +88,8 @@ O roteiro de rede contém comandos históricos. O utilitário correto é `hostna
 | **Etapa 2 — VM com rede configurada** | [MediaFire — rockylinux.ova](https://www.mediafire.com/file/5ip5aues99ujz0u/rockylinux.ova/file) | Checkpoint informado no roteiro da etapa 2. |
 | **Etapa 3 — opção A** | [Google Drive — CA interna/privada](https://drive.google.com/file/d/1e4cImCUl775GHcG4OE2XpUxngd_mBn81/view?usp=sharing) | RAR da VM exportada após domínio/certificado, conforme o repasse. |
 | **Etapa 4 — opção A** | [Google Drive — BIND e zonas](https://drive.google.com/file/d/1dVg8s0vzgVzW9PR8xs2gu79acSUfbtBD/view?usp=sharing) | RAR da VM exportada para continuar após a configuração DNS, conforme o repasse. |
+| **Etapa 4 — opção A** | [Google Drive — Instalação Apache](https://drive.google.com/file/d/13diBJorMyCD6CdT_uc4ldj7tO3fw4qCq/view?usp=sharing) | Checkpoint com Apache instalado e firewall liberado para as portas 80 e 443. |
+
 
 **Os links das etapas 3 e 4 são somente da opção A.** Nenhum deles deve ser tratado como VM pronta da opção B. Os links dos próximos checkpoints serão acrescentados quando forem fornecidos.
 
@@ -178,3 +180,23 @@ dig @192.168.20.50 -x 192.168.20.50 +time=2 +tries=1
 Escolha o sistema do hospedeiro; não é necessário ter ambos. São consultas a um DNS explícito: confirmam acesso ao BIND, mas não configuram a resolução normal do sistema nem comprovam HTTP/HTTPS. O histórico da etapa 4 registra aprovação no Rocky e no Windows; Mint é roteiro complementar até haver registro de execução.
 
 Se aparecer `recursion redefined`, não avance: confira duplicações e mantenha `directory "/var/named";`. Serviço antigo ativo não prova que uma configuração nova foi aplicada. A etapa 4 traz backup e validação do candidato antes da substituição.
+
+## 🧪 Conferência ao Receber a Etapa 4
+
+Na **VM Rocky**, os comandos abaixo conferem o estado atual; não refazem a configuração:
+
+```bash
+httpd -t
+systemctl status httpd
+firewall-cmd --list-all
+```
+
+No **Windows 11 hospedeiro**, em outro PowerShell **fora do SSH**:
+
+```powershell
+Add-DnsClientNrptRule -Namespace "www.apachehttps.com.br" -NameServers "192.168.20.50"
+Add-DnsClientNrptRule -Namespace "apachehttps.com.br" -NameServers "192.168.20.50"
+ipconfig /flushdns
+```
+
+Após os comandos abrir no navegador "http://apachehttps.com.br" e "http://www.apachehttps.com.br" 
