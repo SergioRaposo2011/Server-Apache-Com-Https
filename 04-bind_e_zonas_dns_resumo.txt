@@ -12,7 +12,7 @@ Fazer o BIND resolver o domínio do site e o PTR na rede do laboratório.
 ANTES DE COMEÇAR
 Rede da parte 2 e domínio da parte 3 definidos; verificar se já há zonas na base importada.
 Execute um campo por vez, no ambiente indicado. sudo -i deve ser enviado sozinho.
-Preserve backups; se houver erro, pare e confira o PDF antes de repetir.
+Preserve backups; se houver erro, pare e confira antes de repetir.
 
 SEQUÊNCIA RÁPIDA
 1. Entre em root, instale bind/bind-utils, inspecione /etc/named.conf e salve backup antes de alterar.
