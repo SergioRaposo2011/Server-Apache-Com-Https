@@ -88,7 +88,7 @@ O roteiro de rede contém comandos históricos. O utilitário correto é `hostna
 | **Etapa 2 — VM com rede configurada** | [MediaFire — rockylinux.ova](https://www.mediafire.com/file/5ip5aues99ujz0u/rockylinux.ova/file) | Checkpoint informado no roteiro da etapa 2. |
 | **Etapa 3 — opção A** | [Google Drive — CA interna/privada](https://drive.google.com/file/d/1e4cImCUl775GHcG4OE2XpUxngd_mBn81/view?usp=sharing) | RAR da VM exportada após domínio/certificado, conforme o repasse. |
 | **Etapa 4 — opção A** | [Google Drive — BIND e zonas](https://drive.google.com/file/d/1dVg8s0vzgVzW9PR8xs2gu79acSUfbtBD/view?usp=sharing) | RAR da VM exportada para continuar após a configuração DNS, conforme o repasse. |
-| **Etapa 4 — opção A** | [Google Drive — Instalação Apache](https://drive.google.com/file/d/13diBJorMyCD6CdT_uc4ldj7tO3fw4qCq/view?usp=sharing) | Checkpoint com Apache instalado e firewall liberado para as portas 80 e 443. |
+| **Etapa 5 — Apache** | [Google Drive — Instalação Apache](https://drive.google.com/file/d/13diBJorMyCD6CdT_uc4ldj7tO3fw4qCq/view?usp=sharing) | Checkpoint com Apache instalado e firewall liberado para as portas 80 e 443. |
 
 
 **Os links das etapas 3 e 4 são somente da opção A.** Nenhum deles deve ser tratado como VM pronta da opção B. Os links dos próximos checkpoints serão acrescentados quando forem fornecidos.
