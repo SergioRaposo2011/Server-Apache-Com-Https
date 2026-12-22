@@ -1,0 +1,351 @@
+==============================================================================
+PARTE 04 — SERVIDOR BIND E ZONAS DIRETA E REVERSA — OPÇÃO A
+==============================================================================
+Responsável: Ítalo
+PDF completo: 04_bind_e_zonas_dns.pdf
+Tipo: guia de repasse com resumo, comandos completos e arquivos; não executar como script.
+Site: www.apachehttps.com.br | Servidor: 192.168.20.50/24 | Host: 192.168.20.1/24
+
+OBJETIVO
+Fazer o BIND resolver o domínio do site e o PTR na rede do laboratório.
+
+ANTES DE COMEÇAR
+Rede da parte 2 e domínio da parte 3 definidos; verificar se já há zonas na base importada.
+Execute um campo por vez, no ambiente indicado. sudo -i deve ser enviado sozinho.
+Preserve backups; se houver erro, pare e confira o PDF antes de repetir.
+
+SEQUÊNCIA RÁPIDA
+1. Entre em root, instale bind/bind-utils, inspecione /etc/named.conf e salve backup antes de alterar.
+2. Execute o bloco cat do PDF para gerar /etc/named.conf.grupo2-candidato completo: directory, escuta, ACLs, DNSSEC, includes e declarações únicas. Não acrescente opções com echo >>.
+3. Crie/ajuste a zona apachehttps.com.br com A de srv/ns1 e CNAME de www. Se existente, use serial maior que o atual.
+4. Na B, adicione também a zona exata grupo2-rocky-https.duckdns.org com A .50. O TXT público continua no DuckDNS; não crie zona duckdns.org inteira.
+5. Crie a zona reversa 20.168.192.in-addr.arpa no arquivo 20.168.192.rev, PTR 50 para srv.apachehttps.com.br.
+6. As declarações já estão no candidato completo. Confira sem duplicar e aplique root:named, modo 640 e restorecon aos arquivos de zona.
+7. Execute named-checkzone para cada zona. Depois use o bloco que valida o candidato antes de instalar /etc/named.conf e habilitar/reiniciar named. Pare em qualquer erro; não confunda o serviço antigo ativo com aplicação da nova configuração.
+8. Adicione rich rule DNS para 192.168.20.0/24 em runtime e permanent; remova dns da permissão geral de ambas.
+9. Depois de confirmar o BIND, configure 127.0.0.1 como DNS IPv4 do NAT. Pela console, reative esse perfil e teste resolução.
+10. No Windows ou Mint hospedeiro, rode os testes DNS da parte 4: A .50 por UDP/TCP e PTR srv. Scripts: -SomenteDNS no Windows ou --somente-dns no Mint, sem exigir Apache. Guarde saídas/seriais/firewall. Na B, a reversa continua complementar até ter execução confirmada.
+
+------------------------------------------------------------------------------
+OVA DA ETAPA — OPÇÃO A / REPASSE AO PRÓXIMO INTEGRANTE
+Link: https://drive.google.com/file/d/1dVg8s0vzgVzW9PR8xs2gu79acSUfbtBD/view?usp=sharing
+Nome no Google Drive: etapa 4 Servidor BIND e zonas direta e reversa.rar
+Tamanho informado pelo servidor de download: 3299289757 bytes (aproximadamente 3,1 GB na tela do Drive).
+O download é um RAR. Segundo o repasse do responsável, contém a VM exportada; extraia antes de importar o OVA no VirtualBox.
+Conteúdo interno/OVA não foi baixado integralmente nem inspecionado nesta conferência.
+Verificação de acesso: sem conta Google/login; visualização HTTP 200 e início de download HTTP 206 aprovados.
+Conferido em UTC: 2026-12-22T01:05:27.632744+00:00
+Lidos somente 1.024 bytes; assinatura RAR confirmada. Não é uma verificação de integridade do arquivo inteiro.
+COMO BAIXAR E CONTINUAR
+1. Abra o link e clique em Fazer download. Pelo tamanho, o Drive mostra que não pode fazer a verificação de vírus; há uma confirmação de download.
+2. Salve o RAR e extraia com um programa compatível. Localize o .ova mencionado no repasse; se o conteúdo for diferente, confirme com o responsável.
+3. Importe o .ova pelo VirtualBox; confira adaptador 1 NAT e adaptador 2 na rede Host-Only do seu computador.
+4. Mantenha base/outros clones .50 desligados. Confirme host .1/24 e servidor .50/24, hostname e rota NAT antes de continuar.
+5. Não execute novamente geração de CA, chave ou inicialização de banco só porque importou a VM pronta. Primeiro confira os arquivos/saídas abaixo.
+6. Chaves e senhas que já existem dentro da VM continuam pertencendo ao laboratório; solicite ao responsável os dados necessários por canal próprio, sem colocá-los neste TXT.
+ESTADO VALIDADO NO HISTÓRICO
+Parte 4 aprovada no servidor e no Windows: zonas direta/reversa serial 2026122101, A/CNAME para .50 e PTR srv.apachehttps.com.br.
+Erro recursion redefined corrigido: retiradas duplicações de recursion/forwarders/dnssec-validation e restaurado directory /var/named.
+O serviço foi recarregado após checkconf; dig UDP/TCP/PTR e nslookup no Windows passaram. Firewall DNS restrito à rede .0/24 em runtime/permanent.
+Essas saídas vieram da execução enviada pelo responsável; não houve execução da VM dentro do RAR pelo assistente.
+O arquivo candidato mostrado adiante é o método revisado para nova instalação. A configuração ativa já validada fica em /etc/named.conf; não é necessário recriá-la no OVA só para seguir à parte 5.
+
+------------------------------------------------------------------------------
+ARQUIVOS CRIADOS / ALTERADOS / ESTADO A PRESERVAR
+Os caminhos abaixo são do roteiro. O texto distingue configuração, saídas geradas e arquivos apenas consultados; não presumir que já existam ao importar sem conferir.
+/etc/named.conf — configuração ativa; backup antes de mudar.
+/etc/named.conf.grupo2-candidato — arquivo temporário do método revisado, validado antes de instalar; pode não existir na VM configurada manualmente.
+/var/named/apachehttps.com.br.zone — zona direta criada/alterada.
+/var/named/20.168.192.rev — zona reversa criada/alterada.
+/etc/named.rfc1912.zones, /etc/named.root.key e /etc/crypto-policies/back-ends/bind.config — includes preservados, não editados nesta etapa.
+Perfil NAT enp0s3 — DNS IPv4 alterado via nmcli para 127.0.0.1.
+Zona public do firewalld — rich rule DNS restrita; conferir runtime e permanent.
+Backups do histórico: /etc/named.conf.antes-manual e /etc/named.conf.antes-correcao-duplicadas; podem ter versões numeradas.
+
+CAMINHOS LITERAIS REFERENCIADOS NOS CAMPOS (inclui leitura, backup e saída)
+/etc/crypto-policies/back-ends/bind.config
+/etc/named.conf
+/etc/named.conf.antes-manual
+/etc/named.conf.grupo2-candidato
+/etc/named.rfc1912.zones
+/etc/named.root.key
+/usr/share/GeoIP
+/var/named
+/var/named/20.168.192.rev
+/var/named/apachehttps.com.br.zone
+/var/named/dynamic
+
+MAPA DOS CAMPOS NO PDF — EXECUTAR NA ORDEM / RESPEITAR O AMBIENTE
+Os campos identificados como arquivo/referência são conteúdo, não comandos Bash.
+A-027 | Entrar na sessão root
+  Onde: VM Rocky • usuário aula
+A-028 | Instalar e inspecionar
+  Onde: VM Rocky • root
+A-029 | Gerar named.conf candidato completo — sem editor
+  Onde: VM Rocky • root
+A-030 | Zona direta apachehttps.com.br
+  Onde: VM Rocky • root
+A-031 | PTR de .50 para o hostname
+  Onde: VM Rocky • root
+A-032 | Conferir candidato e zonas declaradas
+  Onde: VM Rocky • root
+A-033 | Permissões e SELinux
+  Onde: VM Rocky • root
+A-034 | Validar cada zona
+  Onde: VM Rocky • root
+A-035 | Validar candidato antes de instalar e ativar
+  Onde: VM Rocky • root
+A-036 | Regras em execução e permanentes
+  Onde: VM Rocky • root
+A-037 | Usar resolvedor local
+  Onde: VM Rocky • root
+A-038 | Aceitação do DNS
+  Onde: VM Rocky • root
+A-039 | Windows 11 — DNS da parte 4
+  Onde: Windows • PowerShell
+A-040 | Mint — dependência DNS se faltar dig
+  Onde: Hospedeiro Linux Mint • usuário comum
+A-041 | Mint — DNS da parte 4
+  Onde: Hospedeiro Linux Mint • usuário comum
+A-042 | Encerrar a sessão administrativa
+  Onde: VM Rocky • root
+
+------------------------------------------------------------------------------
+COMANDOS COMPLETOS E CONTEÚDO DOS ARQUIVOS — CAMPO A CAMPO
+Não execute o TXT inteiro. Escolha o campo e o ambiente correspondentes.
+sudo -i e os prompts read devem ser executados separadamente; aguarde a resposta antes do próximo campo.
+Campos Arquivo/referência mostram conteúdo, não comandos de shell. Em heredocs, copie até o EOF final sem espaços.
+O que segue é o roteiro para reproduzir/manter a etapa, não uma afirmação de que todos os comandos novos foram executados no OVA.
+Em VM importada pronta, comece pelos testes e preserve CA/banco/chaves; não gere por cima.
+
+A-027 — Entrar na sessão root
+EXECUTAR / CONSULTAR EM: VM Rocky • usuário aula
+[INÍCIO DO CAMPO A-027]
+sudo -i
+[FIM DO CAMPO A-027]
+RESULTADO ESPERADO: Prompt root. A senha é a do usuário aula.
+
+A-028 — Instalar e inspecionar
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-028]
+dnf install -y bind bind-utils
+systemctl status named --no-pager -l
+cat /etc/named.conf
+ls -la /var/named
+firewall-cmd --get-active-zones
+cp -a --backup=numbered /etc/named.conf /etc/named.conf.antes-manual
+[FIM DO CAMPO A-028]
+RESULTADO ESPERADO: Inspecione o estado atual. Serviço inativo inicialmente é esperado. Não sobrescreva zonas existentes sem backup.
+
+4.1 • Escuta e ACLs
+
+A-029 — Gerar named.conf candidato completo — sem editor
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-029]
+cat > /etc/named.conf.grupo2-candidato <<'EOF'
+options {
+    directory "/var/named";
+    listen-on port 53 { 127.0.0.1; 192.168.20.50; };
+    listen-on-v6 port 53 { ::1; };
+    allow-query { 127.0.0.1; ::1; 192.168.20.0/24; };
+    recursion yes;
+    allow-recursion { 127.0.0.1; ::1; 192.168.20.0/24; };
+    allow-query-cache { 127.0.0.1; ::1; 192.168.20.0/24; };
+    forwarders { 8.8.8.8; 1.1.1.1; };
+    dnssec-validation yes;
+    managed-keys-directory "/var/named/dynamic";
+    geoip-directory "/usr/share/GeoIP";
+    pid-file "/run/named/named.pid";
+    session-keyfile "/run/named/session.key";
+    include "/etc/crypto-policies/back-ends/bind.config";
+};
+logging {
+    channel default_debug {
+        file "data/named.run";
+        severity dynamic;
+    };
+};
+zone "." IN { type hint; file "named.ca"; };
+include "/etc/named.rfc1912.zones";
+include "/etc/named.root.key";
+zone "apachehttps.com.br" IN {
+    type master;
+    file "apachehttps.com.br.zone";
+    allow-update { none; };
+};
+zone "20.168.192.in-addr.arpa" IN {
+    type master;
+    file "20.168.192.rev";
+    allow-update { none; };
+};
+EOF
+chmod 640 /etc/named.conf.grupo2-candidato
+[FIM DO CAMPO A-029]
+
+4.2 • Zona do hostname e domínio interno
+
+A-030 — Zona direta apachehttps.com.br
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-030]
+cat > /var/named/apachehttps.com.br.zone <<'EOF'
+$TTL 86400
+@ IN SOA ns1.apachehttps.com.br. admin.apachehttps.com.br. (
+    2026122101 ; Serial
+    3600       ; Refresh
+    1800       ; Retry
+    604800     ; Expire
+    86400 )    ; Minimum TTL
+@   IN NS ns1.apachehttps.com.br.
+@   IN A 192.168.20.50
+ns1 IN A 192.168.20.50
+srv IN A 192.168.20.50
+www IN CNAME srv.apachehttps.com.br.
+EOF
+[FIM DO CAMPO A-030]
+
+4.4 • Zona reversa da rede 192.168.20.0/24
+
+A-031 — PTR de .50 para o hostname
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-031]
+cat > /var/named/20.168.192.rev <<'EOF'
+$TTL 86400
+@ IN SOA ns1.apachehttps.com.br. admin.apachehttps.com.br. (
+    2026122101
+    3600
+    1800
+    604800
+    86400 )
+@ IN NS ns1.apachehttps.com.br.
+50 IN PTR srv.apachehttps.com.br.
+EOF
+[FIM DO CAMPO A-031]
+
+4.5 • Declarar zonas e validar
+
+A-032 — Conferir candidato e zonas declaradas
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-032]
+cat /etc/named.conf.grupo2-candidato
+[FIM DO CAMPO A-032]
+
+A-033 — Permissões e SELinux
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-033]
+chown root:named /var/named/apachehttps.com.br.zone
+chmod 640 /var/named/apachehttps.com.br.zone
+restorecon -v /var/named/apachehttps.com.br.zone
+chown root:named /var/named/20.168.192.rev
+chmod 640 /var/named/20.168.192.rev
+restorecon -v /var/named/20.168.192.rev
+[FIM DO CAMPO A-033]
+
+A-034 — Validar cada zona
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-034]
+named-checkzone apachehttps.com.br /var/named/apachehttps.com.br.zone
+named-checkzone 20.168.192.in-addr.arpa /var/named/20.168.192.rev
+[FIM DO CAMPO A-034]
+RESULTADO ESPERADO: Todas com OK. Se uma falhar, não prossiga para restart.
+
+A-035 — Validar candidato antes de instalar e ativar
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-035]
+named-checkconf -z /etc/named.conf.grupo2-candidato &&
+install -o root -g named -m 640 /etc/named.conf.grupo2-candidato /etc/named.conf &&
+restorecon -v /etc/named.conf &&
+named-checkconf -z &&
+systemctl enable named && systemctl restart named
+systemctl status named --no-pager -l
+[FIM DO CAMPO A-035]
+RESULTADO ESPERADO: Zonas carregadas, serviço active/running e enabled. named-checkconf sem -z pode não mostrar nada quando a sintaxe está correta.
+
+4.6 • DNS restrito no firewall
+
+A-036 — Regras em execução e permanentes
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-036]
+firewall-cmd --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="192.168.20.0/24" service name="dns" accept'
+firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="192.168.20.0/24" service name="dns" accept'
+firewall-cmd --zone=public --remove-service=dns
+firewall-cmd --permanent --zone=public --remove-service=dns
+firewall-cmd --zone=public --list-all
+firewall-cmd --permanent --zone=public --list-all
+[FIM DO CAMPO A-036]
+RESULTADO ESPERADO: Rich rule DNS presente nas duas e dns ausente de services. Se já estava ausente, NOT_ENABLED precisa ser interpretado pelo estado final; não remover a regra restrita.
+
+4.7 • DNS da própria VM e testes
+
+A-037 — Usar resolvedor local
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-037]
+nmcli connection modify "enp0s3" \
+  ipv4.ignore-auto-dns yes ipv4.dns 127.0.0.1
+nmcli connection up "enp0s3"
+nmcli -f GENERAL.DEVICE,IP4.DNS device show
+[FIM DO CAMPO A-037]
+
+A-038 — Aceitação do DNS
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-038]
+dig @127.0.0.1 www.apachehttps.com.br A +time=2 +tries=1
+dig @192.168.20.50 www.apachehttps.com.br A +time=2 +tries=1
+dig @192.168.20.50 www.apachehttps.com.br A +tcp +time=2 +tries=1
+dig @192.168.20.50 -x 192.168.20.50 +time=2 +tries=1
+getent ahostsv4 www.apachehttps.com.br
+[FIM DO CAMPO A-038]
+
+4.8 • Validar DNS nos hospedeiros antes de instalar Apache
+
+A-039 — Windows 11 — DNS da parte 4
+EXECUTAR / CONSULTAR EM: Windows • PowerShell
+[INÍCIO DO CAMPO A-039]
+nslookup www.apachehttps.com.br 192.168.20.50
+nslookup 192.168.20.50 192.168.20.50
+Resolve-DnsName www.apachehttps.com.br -Server 192.168.20.50 -Type A -DnsOnly -TcpOnly
+[FIM DO CAMPO A-039]
+
+A-040 — Mint — dependência DNS se faltar dig
+EXECUTAR / CONSULTAR EM: Hospedeiro Linux Mint • usuário comum
+[INÍCIO DO CAMPO A-040]
+command -v dig || sudo apt-get install dnsutils
+[FIM DO CAMPO A-040]
+
+A-041 — Mint — DNS da parte 4
+EXECUTAR / CONSULTAR EM: Hospedeiro Linux Mint • usuário comum
+[INÍCIO DO CAMPO A-041]
+dig @192.168.20.50 www.apachehttps.com.br A +time=2 +tries=1
+dig @192.168.20.50 www.apachehttps.com.br A +tcp +time=2 +tries=1
+dig @192.168.20.50 -x 192.168.20.50 +time=2 +tries=1
+[FIM DO CAMPO A-041]
+
+ATENÇÃO — Pode prosseguir?
+No servidor, checkconf/checkzone e listeners devem passar. No hospedeiro escolhido, o nome precisa resultar em .50 e o PTR em srv.apachehttps.com.br; falha/timeout não é aprovação. Se usar os scripts clientes, Windows: -SomenteDNS; Mint: --somente-dns. Esses modos não criam NRPT/hosts nem importam CA e podem ser usados já na parte 4.
+RESULTADO ESPERADO: NOERROR e aa nas zonas locais; A .50, PTR srv. getent confere a resolução usada por aplicativos. Testes no servidor não demonstram passagem do firewall a partir do cliente.
+
+A-042 — Encerrar a sessão administrativa
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-042]
+exit
+[FIM DO CAMPO A-042]
+
+CRITÉRIO PARA CONCLUIR / REPASSE
+Zonas validadas; DNS UDP/TCP responde .50 e PTR srv; named ativo/habilitado; firewall restrito nas duas configurações.
+Próximo arquivo: 05_apache_basico_http.pdf
+
+CHECKLIST FINAL
+[ ] Salvar conteúdo/serial das zonas.
+[ ] Guardar checkconf/checkzone aprovados.
+[ ] Conferir UDP, TCP, PTR e firewall runtime/permanent.
+[ ] Investigar journalctl -u named em falha sem desativar DNSSEC/SELinux.
+
+CONSULTA
+PDF: explicações completas, alternativas, parâmetros e limites das evidências.
+Botões Copiar: ../apoio/manual_opcao_a.html (manual integral).
+Índice geral: ../README.md. As partes são sequenciais; não pule dependências.
+Organização inspirada nos arquivos por parte do repositório do grupo:
+https://github.com/SergioRaposo2011/Server-Apache-Com-Https/tree/main
+Base técnica principal: projeto_rocky_https_apache.txt e manuais comentados revisados.
+Edição por capítulos: 21/12/2026. Guarde novas saídas no histórico do projeto.

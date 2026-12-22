@@ -1,0 +1,294 @@
+==============================================================================
+PARTE 03 — DOMÍNIO E CERTIFICADO DO SERVIDOR — OPÇÃO A
+==============================================================================
+Responsável: Ítalo • opção A
+PDF completo: 03_dominio_e_certificado.pdf
+Tipo: guia de repasse com resumo, comandos completos e arquivos; não executar como script.
+Site: www.apachehttps.com.br | Servidor: 192.168.20.50/24 | Host: 192.168.20.1/24
+
+OBJETIVO
+Criar a CA interna, assinar o certificado do servidor e preparar revogação.
+
+ANTES DE COMEÇAR
+Partes 1 e 2 prontas, OpenSSL disponível, relógio correto e senha própria para a CA. Instalação nova ou estado existente inspecionado.
+Execute um campo por vez, no ambiente indicado. sudo -i deve ser enviado sozinho.
+Preserve backups; se houver erro, pare e confira o PDF antes de repetir.
+
+SEQUÊNCIA RÁPIDA
+1. Entre em root; use umask 077. Crie /root/ca-grupo2 privado uma única vez; se já existir, pare e confira o estado.
+2. Gere a raiz CA:TRUE, pathlen:0 e chave RSA 3072 protegida por senha. Inspecione subject/issuer, extensões e validade.
+3. Gere apache.key e CSR com SAN www.apachehttps.com.br, srv.apachehttps.com.br e IP .50; valide o CSR.
+4. Crie apache-com-crl.ext com CA:FALSE, serverAuth e CDP http://192.168.20.50/pki/grupo2-ca.crl.
+5. Assine com a CA para apache-com-crl.crt. Verifique cadeia, hostname, propósito, SAN, datas e CDP.
+6. Inicialize o banco/contador de CRL uma única vez. Não reinicialize index.txt, crlnumber ou ca.srl.
+7. Registre o certificado com openssl ca -valid, gere CRL e verifique assinatura, nextUpdate e certificado com -crl_check.
+8. Repasse os caminhos de .crt/.key, ca.crt e CRL. A parte 7 fará implantação/publicação; a 8 instalará confiança no cliente.
+9. A raiz é autoassinada; a folha do servidor é assinada pela CA. Não distribua ca.key. Funcionamento offline exige dependências locais e CRL acessível/válida.
+
+------------------------------------------------------------------------------
+OVA DA ETAPA — OPÇÃO A / REPASSE AO PRÓXIMO INTEGRANTE
+Link: https://drive.google.com/file/d/1e4cImCUl775GHcG4OE2XpUxngd_mBn81/view?usp=sharing
+Nome no Google Drive: Etapa 3 Domínio e certificado do servidor CA INTERNA PRIVADA.rar
+Tamanho informado pelo servidor de download: 3281649515 bytes (aproximadamente 3,1 GB na tela do Drive).
+O download é um RAR. Segundo o repasse do responsável, contém a VM exportada; extraia antes de importar o OVA no VirtualBox.
+Conteúdo interno/OVA não foi baixado integralmente nem inspecionado nesta conferência.
+Verificação de acesso: sem conta Google/login; visualização HTTP 200 e início de download HTTP 206 aprovados.
+Conferido em UTC: 2026-12-22T01:05:27.636467+00:00
+Lidos somente 1.024 bytes; assinatura RAR confirmada. Não é uma verificação de integridade do arquivo inteiro.
+COMO BAIXAR E CONTINUAR
+1. Abra o link e clique em Fazer download. Pelo tamanho, o Drive mostra que não pode fazer a verificação de vírus; há uma confirmação de download.
+2. Salve o RAR e extraia com um programa compatível. Localize o .ova mencionado no repasse; se o conteúdo for diferente, confirme com o responsável.
+3. Importe o .ova pelo VirtualBox; confira adaptador 1 NAT e adaptador 2 na rede Host-Only do seu computador.
+4. Mantenha base/outros clones .50 desligados. Confirme host .1/24 e servidor .50/24, hostname e rota NAT antes de continuar.
+5. Não execute novamente geração de CA, chave ou inicialização de banco só porque importou a VM pronta. Primeiro confira os arquivos/saídas abaixo.
+6. Chaves e senhas que já existem dentro da VM continuam pertencendo ao laboratório; solicite ao responsável os dados necessários por canal próprio, sem colocá-los neste TXT.
+ESTADO DE ENTREGA
+Checkpoint informado pelo responsável: após domínio/certificado interno. Próxima execução: parte 4 (BIND).
+As etapas de CRL/CDP abaixo refletem o roteiro revisado; confira se já estão presentes no OVA. O conteúdo do RAR não foi auditado para garantir essa correspondência.
+
+------------------------------------------------------------------------------
+ARQUIVOS CRIADOS / ALTERADOS / ESTADO A PRESERVAR
+Os caminhos abaixo são do roteiro. O texto distingue configuração, saídas geradas e arquivos apenas consultados; não presumir que já existam ao importar sem conferir.
+/root/ca-grupo2/ca.key — chave privada da CA, criptografada; não distribuir como certificado público.
+/root/ca-grupo2/ca.crt — certificado público da CA para os clientes.
+/root/ca-grupo2/ca.srl — estado de serial; preservar.
+/root/ca-grupo2/servidor/apache.key — chave privada do Apache.
+/root/ca-grupo2/servidor/apache.csr — pedido de certificado.
+/root/ca-grupo2/servidor/apache-com-crl.ext — extensões/SAN/CDP do certificado final.
+/root/ca-grupo2/servidor/apache-com-crl.crt — certificado final do servidor assinado pela CA.
+/root/ca-grupo2/revogacao/ca-crl.conf — configuração da gestão da CRL.
+/root/ca-grupo2/revogacao/index.txt e crlnumber — banco/contador a preservar, sem reinicializar.
+/root/ca-grupo2/revogacao/grupo2-ca.crl.pem — CRL criada, publicar na parte 7.
+O histórico anterior pode conter apache.ext/apache.crt de uma emissão inicial sem CDP; o roteiro revisado usa apache-com-crl.*. Confira antes de implantar.
+
+CAMINHOS LITERAIS REFERENCIADOS NOS CAMPOS (inclui leitura, backup e saída)
+/root/ca-grupo2
+/root/ca-grupo2/ca.crt
+/root/ca-grupo2/ca.key
+/root/ca-grupo2/revogacao
+/root/ca-grupo2/revogacao/ca-crl.conf
+/root/ca-grupo2/revogacao/crlnumber
+/root/ca-grupo2/revogacao/grupo2-ca.crl.pem
+/root/ca-grupo2/revogacao/index.txt
+/root/ca-grupo2/servidor
+/root/ca-grupo2/servidor/apache-com-crl.crt
+/root/ca-grupo2/servidor/apache-com-crl.ext
+/root/ca-grupo2/servidor/apache.csr
+/root/ca-grupo2/servidor/apache.key
+
+MAPA DOS CAMPOS NO PDF — EXECUTAR NA ORDEM / RESPEITAR O AMBIENTE
+Os campos identificados como arquivo/referência são conteúdo, não comandos Bash.
+A-014 | Entrar na sessão root
+  Onde: VM Rocky • usuário aula
+A-015 | Conferir ferramentas e horário
+  Onde: VM Rocky • root
+A-016 | Diretório privado — instalação nova
+  Onde: VM Rocky • root
+A-017 | Gerar raiz e chave com senha
+  Onde: VM Rocky • root
+A-018 | Inspecionar a raiz
+  Onde: VM Rocky • root
+A-019 | Gerar pedido e chave de serviço
+  Onde: VM Rocky • root
+A-020 | Extensões do certificado final
+  Onde: VM Rocky • root
+A-021 | Assinar com a CA
+  Onde: VM Rocky • root
+A-022 | Verificar identidade, propósito e cadeia
+  Onde: VM Rocky • root
+A-023 | Inicializar gestão da CA — executar uma única vez
+  Onde: VM Rocky • root
+A-024 | Registrar o certificado e gerar a primeira CRL
+  Onde: VM Rocky • root
+A-025 | Conferir CRL e certificado com verificação de revogação
+  Onde: VM Rocky • root
+A-026 | Encerrar a sessão administrativa
+  Onde: VM Rocky • root
+
+------------------------------------------------------------------------------
+COMANDOS COMPLETOS E CONTEÚDO DOS ARQUIVOS — CAMPO A CAMPO
+Não execute o TXT inteiro. Escolha o campo e o ambiente correspondentes.
+sudo -i e os prompts read devem ser executados separadamente; aguarde a resposta antes do próximo campo.
+Campos Arquivo/referência mostram conteúdo, não comandos de shell. Em heredocs, copie até o EOF final sem espaços.
+O que segue é o roteiro para reproduzir/manter a etapa, não uma afirmação de que todos os comandos novos foram executados no OVA.
+Em VM importada pronta, comece pelos testes e preserve CA/banco/chaves; não gere por cima.
+
+ATENÇÃO — Correção incorporada desde a primeira emissão
+O teste inicial falhou no Schannel por não conseguir verificar revogação. O roteiro a seguir já emite com CRL Distribution Points. A CRL é criada agora e publicada na parte 7, quando houver Apache. Antes da publicação, o cliente Windows ainda pode falhar na checagem de revogação.
+
+A-014 — Entrar na sessão root
+EXECUTAR / CONSULTAR EM: VM Rocky • usuário aula
+[INÍCIO DO CAMPO A-014]
+sudo -i
+[FIM DO CAMPO A-014]
+RESULTADO ESPERADO: Prompt root. A senha é a do usuário aula.
+
+A-015 — Conferir ferramentas e horário
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-015]
+openssl version
+timedatectl
+[FIM DO CAMPO A-015]
+RESULTADO ESPERADO: Relógio sincronizado. OpenSSL disponível; no histórico foi 3.5.10.
+
+3.1 • Criar a CA uma única vez
+
+A-016 — Diretório privado — instalação nova
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-016]
+umask 077
+mkdir -m 700 /root/ca-grupo2
+[FIM DO CAMPO A-016]
+RESULTADO ESPERADO: Se o diretório já existir, pare e inspecione. Não substitua uma CA em uso sem planejar toda a troca de confiança.
+
+A-017 — Gerar raiz e chave com senha
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-017]
+openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 \
+  -keyout /root/ca-grupo2/ca.key \
+  -out /root/ca-grupo2/ca.crt \
+  -subj "/C=BR/O=Grupo 2/OU=Laboratorio/CN=Grupo 2 CA Interna" \
+  -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
+  -addext "keyUsage=critical,keyCertSign,cRLSign" \
+  -addext "subjectKeyIdentifier=hash"
+[FIM DO CAMPO A-017]
+RESULTADO ESPERADO: Enter PEM pass phrase e confirmação. É uma senha nova da chave da CA; não é necessariamente a senha de aula. Guarde-a sem publicá-la.
+
+A-018 — Inspecionar a raiz
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-018]
+openssl x509 -in /root/ca-grupo2/ca.crt \
+  -noout -subject -issuer -dates -ext basicConstraints,keyUsage
+[FIM DO CAMPO A-018]
+RESULTADO ESPERADO: Subject e issuer iguais, CA:TRUE, pathlen:0, Certificate Sign e CRL Sign. pathlen:0 não permite outra CA intermediária abaixo, mas permite emitir certificados finais.
+
+3.2 • Chave do Apache e CSR
+
+A-019 — Gerar pedido e chave de serviço
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-019]
+mkdir -m 700 /root/ca-grupo2/servidor
+openssl req -new -newkey rsa:3072 -noenc -sha256 \
+  -keyout /root/ca-grupo2/servidor/apache.key \
+  -out /root/ca-grupo2/servidor/apache.csr \
+  -subj "/C=BR/O=Grupo 2/OU=Laboratorio/CN=www.apachehttps.com.br" \
+  -addext "subjectAltName=DNS:www.apachehttps.com.br,DNS:srv.apachehttps.com.br,IP:192.168.20.50"
+openssl req -in /root/ca-grupo2/servidor/apache.csr \
+  -noout -verify -subject
+[FIM DO CAMPO A-019]
+RESULTADO ESPERADO: Certificate request self-signature verify OK verifica o CSR, não é certificado final autoassinado.
+
+3.3 • Emissão final já incluindo revogação
+
+A-020 — Extensões do certificado final
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-020]
+cat > /root/ca-grupo2/servidor/apache-com-crl.ext <<'EOF'
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:www.apachehttps.com.br,DNS:srv.apachehttps.com.br,IP:192.168.20.50
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+crlDistributionPoints=URI:http://192.168.20.50/pki/grupo2-ca.crl
+EOF
+[FIM DO CAMPO A-020]
+
+A-021 — Assinar com a CA
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-021]
+openssl x509 -req \
+  -in /root/ca-grupo2/servidor/apache.csr \
+  -CA /root/ca-grupo2/ca.crt -CAkey /root/ca-grupo2/ca.key \
+  -CAcreateserial -days 365 -sha256 \
+  -extfile /root/ca-grupo2/servidor/apache-com-crl.ext \
+  -out /root/ca-grupo2/servidor/apache-com-crl.crt
+[FIM DO CAMPO A-021]
+RESULTADO ESPERADO: Senha da chave da CA solicitada. Preserve ca.srl, que guarda estado do serial dessa forma de emissão. Não reemita sem necessidade apenas para repetir HTTP/TLS.
+
+A-022 — Verificar identidade, propósito e cadeia
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-022]
+openssl x509 -in /root/ca-grupo2/servidor/apache-com-crl.crt \
+  -noout -subject -issuer -serial -dates \
+  -ext basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,crlDistributionPoints
+openssl verify -CAfile /root/ca-grupo2/ca.crt \
+  -purpose sslserver -verify_hostname www.apachehttps.com.br \
+  /root/ca-grupo2/servidor/apache-com-crl.crt
+[FIM DO CAMPO A-022]
+RESULTADO ESPERADO: CA:FALSE, TLS Web Server Authentication, SAN/CDP corretos, emissor CA Interna e OK. Anote as datas reais desta nova emissão.
+
+3.4 • Banco de certificados e CRL
+
+A-023 — Inicializar gestão da CA — executar uma única vez
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-023]
+mkdir -m 700 /root/ca-grupo2/revogacao
+touch /root/ca-grupo2/revogacao/index.txt
+printf '1000\n' > /root/ca-grupo2/revogacao/crlnumber
+cat > /root/ca-grupo2/revogacao/ca-crl.conf <<'EOF'
+[ ca ]
+default_ca = CA_local
+[ CA_local ]
+database = /root/ca-grupo2/revogacao/index.txt
+new_certs_dir = /root/ca-grupo2/revogacao
+certificate = /root/ca-grupo2/ca.crt
+private_key = /root/ca-grupo2/ca.key
+default_md = sha256
+default_crl_days = 30
+crlnumber = /root/ca-grupo2/revogacao/crlnumber
+crl_extensions = crl_ext
+unique_subject = no
+[ crl_ext ]
+authorityKeyIdentifier = keyid:always
+EOF
+[FIM DO CAMPO A-023]
+
+ATENÇÃO — Não reinicialize o estado
+Nunca apague/reinicialize index.txt, crlnumber ou ca.srl depois de usados. O banco guarda certificados e revogações; o contador mantém números de CRL crescentes. Preserve também backups .old gerados pelo OpenSSL. Uma CA já em operação requer continuidade desse estado.
+
+A-024 — Registrar o certificado e gerar a primeira CRL
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-024]
+openssl ca -config /root/ca-grupo2/revogacao/ca-crl.conf \
+  -valid /root/ca-grupo2/servidor/apache-com-crl.crt
+openssl ca -config /root/ca-grupo2/revogacao/ca-crl.conf \
+  -gencrl -out /root/ca-grupo2/revogacao/grupo2-ca.crl.pem
+[FIM DO CAMPO A-024]
+RESULTADO ESPERADO: Database updated e CRL gerada. A senha da CA pode ser pedida em mais de uma operação. CRL com zero revogados é válida.
+
+A-025 — Conferir CRL e certificado com verificação de revogação
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-025]
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem \
+  -noout -issuer -lastupdate -nextupdate
+openssl crl -in /root/ca-grupo2/revogacao/grupo2-ca.crl.pem \
+  -noout -verify -CAfile /root/ca-grupo2/ca.crt
+openssl verify -CAfile /root/ca-grupo2/ca.crt \
+  -CRLfile /root/ca-grupo2/revogacao/grupo2-ca.crl.pem \
+  -crl_check -purpose sslserver \
+  -verify_hostname www.apachehttps.com.br \
+  /root/ca-grupo2/servidor/apache-com-crl.crt
+[FIM DO CAMPO A-025]
+RESULTADO ESPERADO: verify OK da CRL e certificado OK. Anote nextUpdate: a publicação precisa ser renovada antes desse instante.
+
+3.5 • Repasse para DNS, Apache e cliente
+
+A-026 — Encerrar a sessão administrativa
+EXECUTAR / CONSULTAR EM: VM Rocky • root
+[INÍCIO DO CAMPO A-026]
+exit
+[FIM DO CAMPO A-026]
+
+CRITÉRIO PARA CONCLUIR / REPASSE
+Certificado e CRL verificados, SAN/CDP corretos, chave CA protegida e caminhos anotados.
+Próximo arquivo: 04_bind_e_zonas_dns.pdf
+
+CONSULTA
+PDF: explicações completas, alternativas, parâmetros e limites das evidências.
+Botões Copiar: ../apoio/manual_opcao_a.html (manual integral).
+Índice geral: ../README.md. As partes são sequenciais; não pule dependências.
+Organização inspirada nos arquivos por parte do repositório do grupo:
+https://github.com/SergioRaposo2011/Server-Apache-Com-Https/tree/main
+Base técnica principal: projeto_rocky_https_apache.txt e manuais comentados revisados.
+Edição por capítulos: 21/12/2026. Guarde novas saídas no histórico do projeto.
